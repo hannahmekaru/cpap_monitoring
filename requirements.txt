@@ -4,3 +4,8 @@ flask
 logging
 datetime
 requests
+matplotlib
+pandas
+logging
+scipy
+numpy
