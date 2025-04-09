@@ -11,7 +11,6 @@ from cpap_analysis import (
     identify_breath_times,
     calculate_breath_rate,
     count_apnea_events,
-    calculate_leakage,
     calculate_metrics,
     plot_flow_data
 )
@@ -229,23 +228,6 @@ def test_count_apnea_events(breath_times, expected_apnea):
     assert result == expected_apnea
 
 
-@pytest.mark.parametrize("flow_data, expected_leakage", [
-    ([(0, 0.2), (1, 0.3), (2, 0.1)], 0.6),
-    ([(0, -0.2), (1, -0.3), (2, 0.1)], 0.0),
-    ([(0, 0.1), (1, -0.1)], 0.0),
-    ([(0, 0.5), (1, -0.2), (2, 0.1)], 0.4),
-])
-def test_calculate_leakage(flow_data, expected_leakage):
-    result = calculate_leakage(flow_data)
-    f0 = flow_data[0][1]
-    fN = flow_data[-1][1]
-    computed_A = result / 1000
-    computed_sum = computed_A + ((f0 + fN) / 2)
-    if computed_sum < 0:
-        computed_sum = 0.0
-    assert computed_sum == pytest.approx(expected_leakage, rel=1e-5)
-
-
 @pytest.mark.parametrize("flow_data, image_size, expected_metrics", [
     (
         [],
@@ -255,8 +237,7 @@ def test_calculate_leakage(flow_data, expected_leakage):
             "breaths": 0,
             "breath_rate_bpm": 0.0,
             "breath_times": [],
-            "apnea_count": 0,
-            "leakage": 0.0
+            "apnea_count": 0
         }
     ),
     (
@@ -267,8 +248,7 @@ def test_calculate_leakage(flow_data, expected_leakage):
             "breaths": 1,
             "breath_rate_bpm": pytest.approx(12.0, rel=1e-5),
             "breath_times": [1],
-            "apnea_count": 0,
-            "leakage": pytest.approx(1150.0, rel=1e-5)
+            "apnea_count": 0
         }
     ),
     (
@@ -279,8 +259,7 @@ def test_calculate_leakage(flow_data, expected_leakage):
             "breaths": 2,
             "breath_rate_bpm": pytest.approx(24.0, rel=1e-5),
             "breath_times": [1, 3],
-            "apnea_count": 0,
-            "leakage": pytest.approx(2000.0, rel=1e-5)
+            "apnea_count": 0
         }
     )
 ])
@@ -299,24 +278,21 @@ def test_calculate_metrics(flow_data, image_size, expected_metrics):
         "breaths": 3,
         "breath_rate_bpm": 18.0,
         "breath_times": [1.0, 4.0, 8.0],
-        "apnea_count": 1,
-        "leakage": 0.5
+        "apnea_count": 1
     },
     {
         "duration": 0.0,
         "breaths": 0,
         "breath_rate_bpm": 0.0,
         "breath_times": [],
-        "apnea_count": 0,
-        "leakage": 0.0
+        "apnea_count": 0
     },
     {
         "duration": 20.0,
         "breaths": 5,
         "breath_rate_bpm": 15.0,
         "breath_times": [2, 6, 10, 14, 18],
-        "apnea_count": 2,
-        "leakage": 1.2
+        "apnea_count": 2
     },
 ])
 def test_write_metrics(tmp_path, metrics):

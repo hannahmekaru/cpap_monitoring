@@ -339,34 +339,6 @@ def count_apnea_events(breath_times):
     return apnea_count
 
 
-def calculate_leakage(flow_data):
-    """Calculates total net leakage from CPAP flow data.
-
-    This function estimates leakage by integrating the flow data using
-    the trapezoidal rule. If the computed leakage is negative, a warning
-    is logged to indicate potential sensor issues.
-
-    Args:
-        flow_data (list[tuple[float, float]]):
-            A list of (time, flow) tuples where:
-            - time (float): Timestamp in seconds.
-            - flow (float): Volumetric flow rate in m³/s.
-
-    Returns:
-        float: The total leakage in liters per second (L/s).
-        If negative, a warning is logged but the value is still returned.
-    """
-
-    times = np.array([t for t, _ in flow_data])
-    flows = np.array([q for _, q in flow_data])
-    flows *= 1000
-    integration = np.trapezoid(flows, times)
-    if integration < 0:
-        logging.warning(f"Negative leakage detected: {integration}. "
-                        "This may indicate an issue with pressure readings.")
-    return integration
-
-
 def calculate_metrics(flow_data, image_size):
     """Calculates CPAP metrics from flow data.
 
@@ -399,15 +371,13 @@ def calculate_metrics(flow_data, image_size):
     breaths = len(breath_times)
     breath_rate_bpm = calculate_breath_rate(duration, breaths)
     apnea_count = count_apnea_events(breath_times)
-    leakage = calculate_leakage(flow_data)
 
     return {
         "duration": duration,
         "breaths": breaths,
         "breath_rate_bpm": breath_rate_bpm,
         "breath_times": breath_times,
-        "apnea_count": apnea_count,
-        "leakage": leakage
+        "apnea_count": apnea_count
     }
 
 
