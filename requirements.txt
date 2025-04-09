@@ -1,0 +1,6 @@
+pytest
+pytest-pycodestyle
+flask
+logging
+datetime
+requests
