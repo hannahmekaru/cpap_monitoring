@@ -24,15 +24,23 @@ def open_image_file(filename):
     return pillow_image
 
 
-def check_mrn_room_exist(mrn, room_num):
+def check_mrn_room(mrn, room_num):
+    # Add docstring
     if mrn == "" or room_num == "":
         return ("MRN and Room Number fields must both be filled out to" +
                 " upload data to the server.")
     if not (mrn.isdigit() and room_num.isdigit()):
         return ("MRN and Room Number must both be integers.")
     return True
+
+
+def check_pressure(pressure):
+    if not pressure.isdigit():
+        return False
+    elif pressure < 4 or pressure > 25:
+        return False
+    return True
     
-                
 def main_window():
     """ This function prompts the GUI that allows a patient to input
     information and send data to a server.
@@ -165,21 +173,31 @@ def main_window():
         results of analysis to the server, disabling the ability to change
         the patient MRN and room number.
 
-        This function is linked to a button. It checks that both the MRN and
-        room number have been entered, since these must be present to upload
-        to the server. If so, it disables the ability to change these two
-        parameters and calls a helper function to post information to the
+        This function is linked to a button. It calls upon another function
+        to ensure that both the MRN and room number have been entered,
+        since these must be present to upload to the server. If so, it
+        disables the ability to change these two parameters and calls a helper
+        function to post information to the
         external server.
         
-        This function does not have any parameters and does not return
-        anything.
+        This function does not have any parameters only returns if there is
+        an input error. If no error exists, another function will post
+        the necessary to the server.
         """
         mrn = mrn_entry.get()
         room_number = room_entry.get()
-        validate = check_mrn_room_exist(mrn, room_number)
+        pressure = psi_entry.get()
+        validate = check_mrn_room(mrn, room_number)
         if validate is not True:
             messagebox.showerror("Input Error", validate)
             return
+        if pressure != "":
+            validate2 = check_pressure(pressure)
+            if validate2 is not True:
+                messagebox.showerror("Input Error", "CPAP Pressure must be" +
+                                     " an integer between 4 and 25, inclusive")
+        
+        
         mrn_entry.config(state='disabled')
         room_entry.config(state='disabled')
 
