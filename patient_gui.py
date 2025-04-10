@@ -1,6 +1,18 @@
 import tkinter as tk
 from tkinter import font, ttk, filedialog
 import requests
+from PIL import Image, ImageTk
+
+def open_image_file(filename):
+    pillow_image = Image.open(filename)
+    width, height = pillow_image.size
+    if width >= height:
+        scale_factor = 200 / width
+    else:
+        scale_factor = 200 / height
+    pillow_image = pillow_image.resize((round(width*scale_factor),
+                                        round(height*scale_factor)))
+    return pillow_image
 
 def main_window():
     """ This function prompts the GUI that allows a patient to input
@@ -131,6 +143,19 @@ def main_window():
     
     blank_space = tk.Label(root, text="")
     blank_space.grid(column=2, row=9)
+
+    
+    pillow_image = open_image_file("no_data.jpg")
+    tk_image = ImageTk.PhotoImage(pillow_image)
+    image_widget = tk.Label(root, image=tk_image)
+    image_widget.grid(column=2, row=1, rowspan=3, columnspan=2)
+    image_widget.image = tk_image
+
+
+
+
+
+
 
     root.mainloop()
 
