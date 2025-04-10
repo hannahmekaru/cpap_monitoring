@@ -1,9 +1,18 @@
 import tkinter as tk
-from tkinter import font, ttk, filedialog
+from tkinter import font, ttk, filedialog, messagebox
 import requests
 from PIL import Image, ImageTk
 
 def open_image_file(filename):
+    """ This function reads in the name of a file containing an image and
+    rescales it so it can easily integrate with the GUI.
+
+    This function takes an image file, reads the contents, and then resizes
+    the image so that the GUI can display it.
+    
+    :param filename: Name of .png or .jpg file containing the image
+    :return pillow_image: Rescaled image of file contents 
+    """
     pillow_image = Image.open(filename)
     width, height = pillow_image.size
     if width >= height:
@@ -14,16 +23,25 @@ def open_image_file(filename):
                                         round(height*scale_factor)))
     return pillow_image
 
+
+def check_mrn_room_exist(mrn, room_num):
+    if mrn == "" or room_num == "":
+        return ("MRN and Room Number fields must both be filled out to" +
+                " upload data to the server.")
+    if not (mrn.isdigit() and room_num.isdigit()):
+        return ("MRN and Room Number must both be integers.")
+    return True
+    
+                
 def main_window():
     """ This function prompts the GUI that allows a patient to input
     information and send data to a server.
-    
+
     This function opens the GUI window and allows patients to enter information
     into the interface to get both numerical and visual results. It also
     contains buttons that enables patients to perform tasks using the GUI.
-    
+
     This function does not have any parameters and does not return anything.
-    
     """
     
     root = tk.Tk()
@@ -60,7 +78,8 @@ def main_window():
                             font=small_font)
     psi_instruct.grid(column=0, row=5, sticky='W')
     
-    required_label = tk.Label(root, text="*Required", font=font.Font(size=8),
+    required_label = tk.Label(root, text="*Required to upload to server.",
+                              font=font.Font(size=8),
                               fg='red')
     required_label.grid(column=0, row=6, sticky='W')
     
@@ -83,6 +102,7 @@ def main_window():
         
         This function closes the GUI window when a user clicks on the
         "Exit App" button.
+
         This function does not have any parameters and does not return
         anything.
         """
@@ -94,7 +114,7 @@ def main_window():
     exit_button.grid(column=0, row=10, sticky='W')
 
     def reset_button_cmd():
-        """This function resets the GUI.
+        """ This function resets the GUI.
 
         This function resets the GUI by allowing the user to enter in a new
         MRN and room number after they have been previously deactivated.
@@ -102,43 +122,88 @@ def main_window():
         This function does not have any parameters and does not return
         anything.
         """
-        # Add code that will enable MRN and room num to be changed
-        pass
+        mrn_entry.config(state='normal')
+        room_entry.config(state='normal')
+        name_entry.delete(0, tk.END)
+        mrn_entry.delete(0, tk.END)
+        room_entry.delete(0, tk.END)
+        psi_entry.delete(0, tk.END)
+
+        # Reset the image to default
+        default_image = open_image_file("no_data.jpg")
+        default_tk_image = ImageTk.PhotoImage(default_image)
+        image_widget.config(image=default_tk_image)
+        image_widget.image = default_tk_image
 
     reset_button = tk.Button(root, text="Reset to New Patient",
                              font=button_font, bg="gray",
                              command=reset_button_cmd)
     reset_button.grid(column=3, row=10, sticky='E')
 
-    def select_data_cmd():
-        """This function lets a patient pick a file with data to analyze.
+    def select_display_data_cmd():
+        # Validate that all entries are valid
+        """ This function calls upon others to ensure all entries are valid
+        and if so, allows a user to select a file with CPAP data to be
+        analyzed.
 
-        This function allows patients to select a file with CPAP data. This
-        data will eventually be analyzed, and the results will be displayed
-        on the GUI.
 
-        This function does not have any parameters and does not return
-        anything.
         """
         # Adjust this to send filename to CPAP file
         filename = filedialog.askopenfilename()
         if filename == "":
             return
-    select_file_button = tk.Button(root, text="Select CPAP Data",
+
+
+    select_file_button = tk.Button(root, text="Select and Display CPAP Data",
                                    font=button_font, bg="cyan",
-                                   command=select_data_cmd)
+                                   command=select_display_data_cmd)
     select_file_button.grid(column=2, row=0, columnspan=2)
 
     
-    
+    def send_data_cmd():
+        """ This function calls upon other helper functions to post the
+        results of analysis to the server, disabling the ability to change
+        the patient MRN and room number.
+
+        This function is linked to a button. It checks that both the MRN and
+        room number have been entered, since these must be present to upload
+        to the server. If so, it disables the ability to change these two
+        parameters and calls a helper function to post information to the
+        external server.
+        
+        This function does not have any parameters and does not return
+        anything.
+        """
+        mrn = mrn_entry.get()
+        room_number = room_entry.get()
+        validate = check_mrn_room_exist(mrn, room_number)
+        if validate is not True:
+            messagebox.showerror("Input Error", validate)
+            return
+        mrn_entry.config(state='disabled')
+        room_entry.config(state='disabled')
+
+        # Post to server
+
     def post_to_server(mrn, patient_name, blood_type, center_choice):
-        server = "http://127.0.0.1:5000"
+        """ This function allows a user to upload the results of analyzed
+        CPAP data to an external server.
+
+        This function is connected to a button in which pressing it will
+        send the results of the analyzed CPAP data along with patient
+        information to the MongoDB server.
+
+        This function does not have any parameters and does not return
+        anything.
+        """
+        server = None # Need to change to MongoDB
 
         # Add docstring and code to post to server
         pass
+
     send_data_button = tk.Button(root, text="Send Data to Server",
                                    font=button_font, bg="green",
-                                   command=post_to_server)
+                                   command=send_data_cmd)
     send_data_button.grid(column=2, row=8, columnspan=2)
     
     blank_space = tk.Label(root, text="")
