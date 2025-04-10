@@ -25,7 +25,18 @@ def open_image_file(filename):
 
 
 def check_mrn_room(mrn, room_num):
-    # Add docstring
+    """ This function checks if the MRN and room number both exist and are
+        integers.
+
+    To upload information to the server, at least the MRN and room number must
+    be valid and entered. This function checks first that both are not blank
+    and then validates both are integers.
+    
+    :param mrn: MRN that user entered on GUI
+    :param room_num: Room number that user entered on GUI
+    :return bool: True, if both parameters exist in appropriate form. False,
+    if either of the conditions fail.
+    """
     if mrn == "" or room_num == "":
         return ("MRN and Room Number fields must both be filled out to" +
                 " upload data to the server.")
@@ -35,6 +46,18 @@ def check_mrn_room(mrn, room_num):
 
 
 def check_pressure(pressure):
+    """ This function checks if CPAP pressure has been entered and if it is
+    an integer between 4 and 25, inclusive.
+
+    While not necessary for the upload, a user can enter CPAP pressure into
+    the GUI. If the user also selected a data file, then results can be
+    uploaded to the server. However, the CPAP pressure must be both an integer
+    and in the correct range to upload to the server. This function checks that
+    the CPAP entry is appropriate.
+    
+    :param pressure: CPAP pressure that user entered on GUI
+    :return bool: True, if both conditions are met. False, if either fail
+    """
     if not pressure.isdigit():
         return False
     elif pressure < 4 or pressure > 25:
@@ -137,7 +160,6 @@ def main_window():
         room_entry.delete(0, tk.END)
         psi_entry.delete(0, tk.END)
 
-        # Reset the image to default
         default_image = open_image_file("no_data.jpg")
         default_tk_image = ImageTk.PhotoImage(default_image)
         image_widget.config(image=default_tk_image)
@@ -149,14 +171,19 @@ def main_window():
     reset_button.grid(column=3, row=10, sticky='E')
 
     def select_display_data_cmd():
-        # Validate that all entries are valid
-        """ This function calls upon others to ensure all entries are valid
-        and if so, allows a user to select a file with CPAP data to be
-        analyzed.
+        """ This function displays important metrics from a data file that
+        a patient selects.
+        
+        This function is linked to the Select/Display CPAP data function.
+        A user can select a CPAP file, and this file will be analyzed.
+        Breathing rate, number of apnea events, and flow vs time data will
+        all be displayed in the GUI.
 
 
         """
         # Adjust this to send filename to CPAP file
+        # Configure breathing rate, num of apnea events, and display flow/time
+        # using change image function?
         filename = filedialog.askopenfilename()
         if filename == "":
             return
@@ -196,8 +223,8 @@ def main_window():
             if validate2 is not True:
                 messagebox.showerror("Input Error", "CPAP Pressure must be" +
                                      " an integer between 4 and 25, inclusive")
-        
-        
+        # Must check to see if breathing rate exists. If so, then upload data
+        # with the pressure
         mrn_entry.config(state='disabled')
         room_entry.config(state='disabled')
 
@@ -212,7 +239,15 @@ def main_window():
         information to the MongoDB server.
 
         This function does not have any parameters and does not return
-        anything.
+        anything, but it will post the following information:
+            
+        - the patient medical record number
+        - the patient room number
+        - if entered, the patient name
+        - if both a CPAP pressure and CPAP calculated data have been entered,
+       CPAP pressure, breathing rate, apnea count, and CPAP flow image are all
+       uploaded
+
         """
         server = None # Need to change to MongoDB
 
