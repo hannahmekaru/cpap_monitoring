@@ -2,6 +2,8 @@ import tkinter as tk
 from tkinter import font, ttk, filedialog, messagebox
 import requests
 from PIL import Image, ImageTk
+import cpap_analysis
+
 
 def open_image_file(filename):
     """ This function reads in the name of a file containing an image and
@@ -9,16 +11,16 @@ def open_image_file(filename):
 
     This function takes an image file, reads the contents, and then resizes
     the image so that the GUI can display it.
-    
+
     :param filename: Name of .png or .jpg file containing the image
     :return pillow_image: Rescaled image of file contents 
     """
     pillow_image = Image.open(filename)
     width, height = pillow_image.size
     if width >= height:
-        scale_factor = 200 / width
+        scale_factor = 400 / width
     else:
-        scale_factor = 200 / height
+        scale_factor = 400 / height
     pillow_image = pillow_image.resize((round(width*scale_factor),
                                         round(height*scale_factor)))
     return pillow_image
@@ -31,7 +33,7 @@ def check_mrn_room(mrn, room_num):
     To upload information to the server, at least the MRN and room number must
     be valid and entered. This function checks first that both are not blank
     and then validates both are integers.
-    
+
     :param mrn: MRN that user entered on GUI
     :param room_num: Room number that user entered on GUI
     :return bool: True, if both parameters exist in appropriate form. False,
@@ -54,16 +56,17 @@ def check_pressure(pressure):
     uploaded to the server. However, the CPAP pressure must be both an integer
     and in the correct range to upload to the server. This function checks that
     the CPAP entry is appropriate.
-    
+
     :param pressure: CPAP pressure that user entered on GUI
     :return bool: True, if both conditions are met. False, if either fail
     """
     if not pressure.isdigit():
         return False
-    elif pressure < 4 or pressure > 25:
+    elif float(pressure) < 4 or float(pressure) > 25:
         return False
     return True
-    
+
+
 def main_window():
     """ This function prompts the GUI that allows a patient to input
     information and send data to a server.
@@ -77,7 +80,9 @@ def main_window():
     
     root = tk.Tk()
     root.title("Patient Side CPAP GUI")
-    small_font = font.Font(size=6)
+    small_font = font.Font(size=10)
+    default_font = font.Font(family="Helvetica", size=14)  # Or any preferred font/size
+    root.option_add("*Font", default_font)
 
     name_label = tk.Label(root, text="Name:")
     name_label.grid(column=0, row=1, sticky='W')
@@ -104,7 +109,7 @@ def main_window():
     psi_entry.grid(column=1, row=4)
     
     psi_instruct = tk.Label(root,
-                            text="^ Must be an integer" +
+                            text="^ Must be an integer " +
                             "between 4 and 25, inclusive",
                             font=small_font)
     psi_instruct.grid(column=0, row=5, sticky='W')
@@ -114,7 +119,7 @@ def main_window():
                               fg='red')
     required_label.grid(column=0, row=6, sticky='W')
     
-    breathing_rate = tk.Label(root, text="Breathing Rate:")
+    breathing_rate = tk.Label(root, text="Breathing Rate (Breaths/min):")
     breathing_rate.grid(column=2, row=6, sticky='W')
     breathing_result = tk.Label(root, text="")
     breathing_result.grid(column=3, row=6)
@@ -122,10 +127,11 @@ def main_window():
     error_label = tk.Label(root, text="", fg="red")
     error_label.grid(column=3, row=7)
 
-    warning_color = 'red'
     apnea_label = tk.Label(root, text="Number of Apnea Events:")
     apnea_label.grid(column=2, row=7, sticky='W')
-    # Need to change colors based on result
+    
+    apnea_result = tk.Label(root, text="")
+    apnea_result.grid(column=3, row=7)
 
 
     def exit_button_cmd():
@@ -178,8 +184,6 @@ def main_window():
         A user can select a CPAP file, and this file will be analyzed.
         Breathing rate, number of apnea events, and flow vs time data will
         all be displayed in the GUI.
-
-
         """
         # Adjust this to send filename to CPAP file
         # Configure breathing rate, num of apnea events, and display flow/time
@@ -187,7 +191,20 @@ def main_window():
         filename = filedialog.askopenfilename()
         if filename == "":
             return
-
+        else:
+            metrics = cpap_analysis.main(filename)
+            breathing_rate = metrics[0]
+            apnea_count = metrics[1]
+            breathing_result.config(text=breathing_rate)
+            if apnea_count >= 2:
+                apnea_result.config(text=apnea_count, fg="red")
+            else:
+                apnea_result.config(text=apnea_count)
+            flow_time = open_image_file(filename[:-4] + ".jpg")
+            flow_time_tk = ImageTk.PhotoImage(flow_time)
+            image_widget.config(image=flow_time_tk)
+            image_widget.image = flow_time_tk
+            return
 
     select_file_button = tk.Button(root, text="Select and Display CPAP Data",
                                    font=button_font, bg="cyan",
@@ -207,9 +224,9 @@ def main_window():
         function to post information to the
         external server.
         
-        This function does not have any parameters only returns if there is
-        an input error. If no error exists, another function will post
-        the necessary to the server.
+        This function does not have any parameters only returns with a
+        Messagebox popup error if there is an input error. If no error exists,
+        another function will post the necessary to the server.
         """
         mrn = mrn_entry.get()
         room_number = room_entry.get()
@@ -223,12 +240,13 @@ def main_window():
             if validate2 is not True:
                 messagebox.showerror("Input Error", "CPAP Pressure must be" +
                                      " an integer between 4 and 25, inclusive")
+            else:
         # Must check to see if breathing rate exists. If so, then upload data
         # with the pressure
-        mrn_entry.config(state='disabled')
-        room_entry.config(state='disabled')
+                mrn_entry.config(state='disabled')
+                room_entry.config(state='disabled')
 
-        # Post to server
+        # Post to server (use other function)
 
     def post_to_server(mrn, patient_name, blood_type, center_choice):
         """ This function allows a user to upload the results of analyzed
@@ -266,7 +284,7 @@ def main_window():
     pillow_image = open_image_file("no_data.jpg")
     tk_image = ImageTk.PhotoImage(pillow_image)
     image_widget = tk.Label(root, image=tk_image)
-    image_widget.grid(column=2, row=1, rowspan=3, columnspan=2)
+    image_widget.grid(column=2, row=1, rowspan=3, columnspan=2, padx=20, pady=20)
     image_widget.image = tk_image
 
 
