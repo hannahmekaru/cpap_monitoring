@@ -260,7 +260,9 @@ def main_window():
 
         # Post to server (use other function)
 
-    def post_to_server(mrn, patient_name, blood_type, center_choice):
+
+    def post_to_server(mrn, room_num, name, cpap_pressure=None,
+                       filename=None):
         """ This function allows a user to upload the results of analyzed
         CPAP data to an external server.
 
