@@ -67,6 +67,18 @@ def check_pressure(pressure):
     return True
 
 
+def find_new_filename(filename):
+    """ This function creates a filename.
+
+    This function creates a new filename that is identical
+    to the given one except without .txt.
+
+    :param filename: string with filename
+    :returns new_file: string with new filename without .txt
+    """
+    new_file = filename[:-4] + ".jpg"
+    return new_file
+
 def main_window():
     """ This function prompts the GUI that allows a patient to input
     information and send data to a server.
@@ -200,7 +212,8 @@ def main_window():
                 apnea_result.config(text=apnea_count, fg="red")
             else:
                 apnea_result.config(text=apnea_count)
-            flow_time = open_image_file(filename[:-4] + ".jpg")
+            new_filename = find_new_filename(filename)
+            flow_time = open_image_file(new_filename)
             flow_time_tk = ImageTk.PhotoImage(flow_time)
             image_widget.config(image=flow_time_tk)
             image_widget.image = flow_time_tk
@@ -284,7 +297,8 @@ def main_window():
     pillow_image = open_image_file("no_data.jpg")
     tk_image = ImageTk.PhotoImage(pillow_image)
     image_widget = tk.Label(root, image=tk_image)
-    image_widget.grid(column=2, row=1, rowspan=3, columnspan=2, padx=20, pady=20)
+    image_widget.grid(column=2, row=1, rowspan=3,
+                      columnspan=2, padx=20, pady=20)
     image_widget.image = tk_image
 
 
