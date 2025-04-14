@@ -13,7 +13,7 @@ def open_image_file(filename):
     the image so that the GUI can display it.
 
     :param filename: Name of .png or .jpg file containing the image
-    :return pillow_image: Rescaled image of file contents 
+    :return pillow_image: Rescaled image of file contents.
     """
     pillow_image = Image.open(filename)
     width, height = pillow_image.size
@@ -62,7 +62,7 @@ def check_pressure(pressure):
     """
     if not pressure.isdigit():
         return False
-    elif float(pressure) < 4 or float(pressure) > 25:
+    elif int(pressure) < 4 or int(pressure) > 25:
         return False
     return True
 
@@ -74,10 +74,11 @@ def find_new_filename(filename):
     to the given one except without .txt.
 
     :param filename: string with filename
-    :returns new_file: string with new filename without .txt
+    :returns new_file: string with new filename without .txt and with .jpg
     """
     new_file = filename[:-4] + ".jpg"
     return new_file
+
 
 def main_window():
     """ This function prompts the GUI that allows a patient to input
@@ -89,11 +90,11 @@ def main_window():
 
     This function does not have any parameters and does not return anything.
     """
-    
+
     root = tk.Tk()
     root.title("Patient Side CPAP GUI")
     small_font = font.Font(size=10)
-    default_font = font.Font(family="Helvetica", size=14)  # Or any preferred font/size
+    default_font = font.Font(family="Helvetica", size=14)
     root.option_add("*Font", default_font)
 
     name_label = tk.Label(root, text="Name:")
@@ -101,7 +102,7 @@ def main_window():
 
     name_entry = tk.Entry(root)
     name_entry.grid(column=1, row=1)
-    
+
     mrn_label = tk.Label(root, text="MRN:*")
     mrn_label.grid(column=0, row=2, sticky='W')
 
@@ -113,24 +114,24 @@ def main_window():
 
     room_entry = tk.Entry(root)
     room_entry.grid(column=1, row=3)
-    
+
     psi_label = tk.Label(root, text="CPAP Pressure (cm H2O):")
     psi_label.grid(column=0, row=4, sticky='W')
 
     psi_entry = tk.Entry(root)
     psi_entry.grid(column=1, row=4)
-    
+
     psi_instruct = tk.Label(root,
                             text="^ Must be an integer " +
                             "between 4 and 25, inclusive",
                             font=small_font)
     psi_instruct.grid(column=0, row=5, sticky='W')
-    
+
     required_label = tk.Label(root, text="*Required to upload to server.",
                               font=font.Font(size=8),
                               fg='red')
     required_label.grid(column=0, row=6, sticky='W')
-    
+
     breathing_rate = tk.Label(root, text="Breathing Rate (Breaths/min):")
     breathing_rate.grid(column=2, row=6, sticky='W')
     breathing_result = tk.Label(root, text="")
@@ -141,14 +142,13 @@ def main_window():
 
     apnea_label = tk.Label(root, text="Number of Apnea Events:")
     apnea_label.grid(column=2, row=7, sticky='W')
-    
+
     apnea_result = tk.Label(root, text="")
     apnea_result.grid(column=3, row=7)
 
-
     def exit_button_cmd():
         """ This function closes the GUI window.
-        
+
         This function closes the GUI window when a user clicks on the
         "Exit App" button.
 
@@ -159,7 +159,7 @@ def main_window():
 
     button_font = font.Font(size=12)
     exit_button = tk.Button(root, text="Exit App", font=button_font,
-                              bg="red", command=exit_button_cmd)
+                            bg="red", command=exit_button_cmd)
     exit_button.grid(column=0, row=10, sticky='W')
 
     def reset_button_cmd():
@@ -191,7 +191,7 @@ def main_window():
     def select_display_data_cmd():
         """ This function displays important metrics from a data file that
         a patient selects.
-        
+
         This function is linked to the Select/Display CPAP data function.
         A user can select a CPAP file, and this file will be analyzed.
         Breathing rate, number of apnea events, and flow vs time data will
@@ -224,7 +224,6 @@ def main_window():
                                    command=select_display_data_cmd)
     select_file_button.grid(column=2, row=0, columnspan=2)
 
-    
     def send_data_cmd():
         """ This function calls upon other helper functions to post the
         results of analysis to the server, disabling the ability to change
@@ -236,7 +235,7 @@ def main_window():
         disables the ability to change these two parameters and calls a helper
         function to post information to the
         external server.
-        
+
         This function does not have any parameters only returns with a
         Messagebox popup error if there is an input error. If no error exists,
         another function will post the necessary to the server.
@@ -271,7 +270,7 @@ def main_window():
 
         This function does not have any parameters and does not return
         anything, but it will post the following information:
-            
+
         - the patient medical record number
         - the patient room number
         - if entered, the patient name
@@ -280,20 +279,19 @@ def main_window():
        uploaded
 
         """
-        server = None # Need to change to MongoDB
+        server = None  # Need to change to MongoDB
 
         # Add docstring and code to post to server
         pass
 
     send_data_button = tk.Button(root, text="Send Data to Server",
-                                   font=button_font, bg="green",
-                                   command=send_data_cmd)
+                                 font=button_font, bg="green",
+                                 command=send_data_cmd)
     send_data_button.grid(column=2, row=8, columnspan=2)
-    
+
     blank_space = tk.Label(root, text="")
     blank_space.grid(column=2, row=9)
 
-    
     pillow_image = open_image_file("no_data.jpg")
     tk_image = ImageTk.PhotoImage(pillow_image)
     image_widget = tk.Label(root, image=tk_image)
@@ -302,12 +300,8 @@ def main_window():
     image_widget.image = tk_image
 
 
-
-
-
-
-
     root.mainloop()
 
 
-main_window()
+if __name__ == "__main__":
+    main_window()
