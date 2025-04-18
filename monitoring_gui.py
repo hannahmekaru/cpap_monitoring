@@ -40,3 +40,15 @@ def fetch_latest_data(room: int) -> Dict[str, Any]:
         return resp.json()
     except requests.RequestException as e:
         raise APIError(f"Connection error: {e}")
+
+
+def fetch_history_timestamps(room: int) -> List[str]:
+    """GET list of all CPAP data timestamps for the current patient."""
+    try:
+        resp = requests.get(f"{SERVER_URL}/api/rooms/{room}/patient/data")
+        if resp.status_code != 200:
+            raise APIError(f"GET /api/rooms/{room}/patient/data → "
+                           f"{resp.status_code}")
+        return resp.json()
+    except requests.RequestException as e:
+        raise APIError(f"Connection error: {e}")
