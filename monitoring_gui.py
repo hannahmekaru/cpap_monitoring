@@ -19,7 +19,9 @@ def fetch_rooms() -> List[int]:
     try:
         resp = requests.get(f"{SERVER_URL}/api/rooms")
         if resp.status_code != 200:
-            raise APIError(f"GET /api/rooms → {resp.status_code}")
+            raise APIError(f"GET /api/rooms - {resp.status_code}")
         return resp.json()
     except requests.RequestException as e:
         raise APIError(f"Connection error: {e}")
+
+
