@@ -120,3 +120,24 @@ def format_timestamp(ts_iso: str) -> str:
         return dt.strftime("%Y-%m-%d %H:%M:%S")
     except Exception:
         return "—"
+
+
+class MonitoringStationGUI:
+    """Tkinter GUI for the Sleep Lab Monitoring Station."""
+
+    def __init__(self, master: tk.Tk):
+        self.master = master
+        self.master.title("Sleep Lab Monitoring Station")
+        self.font = font.Font(size=14)
+
+        self.current_room: Optional[int] = None
+
+        # UI
+        self._build_room_selector()
+        self._build_info_frame()
+        self._build_image_frame()
+        self._build_history_selector()
+        self._build_save_buttons()
+        self._build_pressure_command()
+
+        self.master.after(1_000, self._poll)
