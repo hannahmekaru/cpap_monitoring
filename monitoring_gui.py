@@ -155,10 +155,12 @@ class MonitoringStationGUI:
         for i, text in enumerate(labels):
             tk.Label(frame, text=text, font=self.font)\
                 .grid(column=0, row=i, sticky=tk.E)
-            var = tk.StringVar("—")
+
+            var = tk.StringVar(master=self.master, value="—")
             lbl = tk.Label(frame, textvariable=var, font=self.font)
             lbl.grid(column=1, row=i, sticky=tk.W, padx=5)
             self.info_vars[text] = var
+
 
     def _build_image_frame(self) -> None:
         frame = tk.Frame(self.master)
