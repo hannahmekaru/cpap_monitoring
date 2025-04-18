@@ -6,87 +6,73 @@ from datetime import datetime
 from io import BytesIO
 from typing import List, Dict, Any, Optional
 
+
 SERVER_URL = "http://127.0.0.1:5000"
-POLL_INTERVAL_MS = 30_000  # 30 seconds
+POLL_INTERVAL_MS = 30_000  # milliseconds
 
 
 class APIError(Exception):
-    """Raised when the server returns an unexpected status code."""
+    """Raised when an API call fails with an unexpected status or connection error."""
 
 
 def fetch_rooms() -> List[int]:
-    """GET list of room numbers from the server."""
+    """Fetch all room numbers from the server."""
     try:
-        resp = requests.get(f"{SERVER_URL}/api/rooms")
-        if resp.status_code != 200:
-            raise APIError(f"GET /api/rooms - {resp.status_code}")
-        return resp.json()
+        r = requests.get(f"{SERVER_URL}/api/rooms")
+        r.raise_for_status()
+        return r.json()
     except requests.RequestException as e:
-        raise APIError(f"Connection error: {e}")
+        raise APIError(f"Could not fetch rooms: {e}")
 
 
 def fetch_latest_data(room: int) -> Dict[str, Any]:
-    """
-    GET latest patient info and CPAP data for a given room.
-
-    Returns dict with keys: mrn, name, pressure, breathing_rate,
-    apnea_count, timestamp.
-    """
+    """Fetch the latest CPAP data for a given room."""
     try:
-        resp = requests.get(f"{SERVER_URL}/api/rooms/{room}/patient/latest")
-        if resp.status_code != 200:
-            raise APIError(f"GET /api/rooms/{room}/patient/latest → "
-                           f"{resp.status_code}")
-        return resp.json()
+        r = requests.get(f"{SERVER_URL}/api/rooms/{room}/patient/latest")
+        r.raise_for_status()
+        return r.json()
     except requests.RequestException as e:
-        raise APIError(f"Connection error: {e}")
+        raise APIError(f"Could not fetch latest data for room {room}: {e}")
 
 
 def fetch_history_timestamps(room: int) -> List[str]:
-    """GET list of all CPAP data timestamps for the current patient."""
+    """Fetch all historical CPAP data timestamps for a given room."""
     try:
-        resp = requests.get(f"{SERVER_URL}/api/rooms/{room}/patient/data")
-        if resp.status_code != 200:
-            raise APIError(f"GET /api/rooms/{room}/patient/data → "
-                           f"{resp.status_code}")
-        return resp.json()
+        r = requests.get(f"{SERVER_URL}/api/rooms/{room}/patient/data")
+        r.raise_for_status()
+        return r.json()
     except requests.RequestException as e:
-        raise APIError(f"Connection error: {e}")
+        raise APIError(f"Could not fetch history for room {room}: {e}")
 
 
 def download_flow_image(room: int, timestamp: str) -> Image.Image:
-    """
-    GET a CPAP flow image (latest or historical) for a room and timestamp.
-
-    Use timestamp="latest" for the most recent image.
-    """
+    """Download a CPAP flow image ("latest" or a specific timestamp)."""
     try:
-        resp = requests.get(
+        r = requests.get(
             f"{SERVER_URL}/api/rooms/{room}/patient/data/{timestamp}",
             stream=True
         )
-        if resp.status_code != 200:
-            raise APIError(f"GET image → {resp.status_code}")
-        return Image.open(BytesIO(resp.content))
+        r.raise_for_status()
+        return Image.open(BytesIO(r.content))
     except requests.RequestException as e:
-        raise APIError(f"Connection error: {e}")
+        raise APIError(f"Could not download image for room {room}, ts {timestamp}: {e}")
 
 
-def send_pressure_command(room: int, new_pressure: int) -> str:
-    """POST a new CPAP pressure command; returns server response text."""
-    payload = {"new_pressure": new_pressure}
+def send_pressure_command(room: int, pressure: int) -> str:
+    """Send a new CPAP pressure command to the server."""
     try:
-        resp = requests.post(f"{SERVER_URL}/api/rooms/{room}/pressure",
-                             json=payload)
-        if resp.status_code != 200:
-            raise APIError(f"POST /pressure → {resp.status_code}")
-        return resp.text
+        r = requests.post(
+            f"{SERVER_URL}/api/rooms/{room}/pressure",
+            json={"new_pressure": pressure}
+        )
+        r.raise_for_status()
+        return r.text
     except requests.RequestException as e:
-        raise APIError(f"Connection error: {e}")
+        raise APIError(f"Could not send pressure command: {e}")
 
 
 def resize_for_display(img: Image.Image, max_size: int = 300) -> Image.Image:
-    """Resize PIL image to fit within max_size×max_size using LANCZOS."""
+    """Resize a PIL Image to fit within max_size×max_size using LANCZOS."""
     w, h = img.size
     scale = max_size / max(w, h)
     new_size = (int(w * scale), int(h * scale))
@@ -94,11 +80,7 @@ def resize_for_display(img: Image.Image, max_size: int = 300) -> Image.Image:
 
 
 def save_photoimage(label: tk.Label) -> None:
-    """
-    Save the PhotoImage from a tkinter Label to a PNG file.
-
-    The Label must have an attribute `.image` holding the PhotoImage.
-    """
+    """Save the PhotoImage from a Label to a PNG file via a save dialog."""
     filename = filedialog.asksaveasfilename(
         defaultextension=".png",
         filetypes=[("PNG Image", "*.png")]
@@ -107,32 +89,36 @@ def save_photoimage(label: tk.Label) -> None:
         return
     try:
         photo = label.image  # type: ignore
-        # write to disk
         photo.write(filename, format="png")
+   
     except Exception as e:
         messagebox.showerror("Save Error", f"Could not save image: {e}")
 
 
-def format_timestamp(ts_iso: str) -> str:
+def format_timestamp(iso: str) -> str:
     """Convert ISO timestamp to 'YYYY-MM-DD HH:MM:SS' or return '—'."""
     try:
-        dt = datetime.fromisoformat(ts_iso)
+        dt = datetime.fromisoformat(iso)
         return dt.strftime("%Y-%m-%d %H:%M:%S")
     except Exception:
         return "—"
 
 
 class MonitoringStationGUI:
-    """Tkinter GUI for the Sleep Lab Monitoring Station."""
+    """Single‐module, modular Tkinter GUI for the Sleep Lab Monitoring Station."""
 
     def __init__(self, master: tk.Tk):
         self.master = master
-        self.master.title("Sleep Lab Monitoring Station")
+        master.title("Sleep Lab Monitoring Station")
         self.font = font.Font(size=14)
 
         self.current_room: Optional[int] = None
 
-        # UI
+        # Create a blank placeholder image
+        blank = Image.new("RGB", (1, 1), "white")
+        self.blank_photo = ImageTk.PhotoImage(resize_for_display(blank))
+
+        # Build UI
         self._build_room_selector()
         self._build_info_frame()
         self._build_image_frame()
@@ -140,149 +126,184 @@ class MonitoringStationGUI:
         self._build_save_buttons()
         self._build_pressure_command()
 
+        # Begin polling for updates
         self.master.after(1_000, self._poll)
 
-
     def _build_room_selector(self) -> None:
-        label = tk.Label(self.master, text="Room:", font=self.font)
-        label.grid(column=0, row=0, sticky=tk.E, padx=5, pady=5)
-
+        tk.Label(self.master, text="Room:", font=self.font)\
+            .grid(column=0, row=0, sticky=tk.E, padx=5, pady=5)
         self.room_var = tk.StringVar()
         self.room_combo = ttk.Combobox(
-            self.master, textvariable=self.room_var, state="readonly",
-            width=10, font=self.font
+            self.master, textvariable=self.room_var,
+            state="readonly", font=self.font, width=10
         )
         try:
             rooms = fetch_rooms()
         except APIError as e:
             messagebox.showerror("Error", str(e))
             rooms = []
-        self.room_combo["values"] = rooms
-        self.room_combo.bind("<<ComboboxSelected>>", lambda _: self._on_room())
+        self.room_combo['values'] = rooms
+        self.room_combo.bind("<<ComboboxSelected>>", lambda _: self._on_room_change())
         self.room_combo.grid(column=1, row=0, sticky=tk.W, padx=5, pady=5)
-
 
     def _build_info_frame(self) -> None:
         frame = tk.Frame(self.master)
         frame.grid(column=0, row=1, columnspan=3, sticky=tk.W, padx=10)
-
         labels = ["MRN:", "Name:", "Pressure:", "Breathing Rate:",
                   "Apnea Count:", "Timestamp:"]
         self.info_vars: Dict[str, tk.StringVar] = {}
         for i, text in enumerate(labels):
             tk.Label(frame, text=text, font=self.font)\
                 .grid(column=0, row=i, sticky=tk.E)
-            var = tk.StringVar(value="—")
+            var = tk.StringVar("—")
             lbl = tk.Label(frame, textvariable=var, font=self.font)
             lbl.grid(column=1, row=i, sticky=tk.W, padx=5)
             self.info_vars[text] = var
 
-
     def _build_image_frame(self) -> None:
         frame = tk.Frame(self.master)
         frame.grid(column=0, row=2, columnspan=3, pady=10)
-
-        blank = Image.new("RGB", (1, 1), "white")
-        self.latest_photo = ImageTk.PhotoImage(resize_for_display(blank))
-        self.latest_lbl = tk.Label(frame, image=self.latest_photo)
-        self.latest_lbl.image = self.latest_photo
+        # Latest image
+        self.latest_lbl = tk.Label(frame, image=self.blank_photo)
+        self.latest_lbl.image = self.blank_photo
         self.latest_lbl.grid(column=0, row=0, padx=5)
-
-        self.history_photo = ImageTk.PhotoImage(resize_for_display(blank))
-        self.history_lbl = tk.Label(frame, image=self.history_photo)
-        self.history_lbl.image = self.history_photo
+        # Historical image
+        self.history_lbl = tk.Label(frame, image=self.blank_photo)
+        self.history_lbl.image = self.blank_photo
         self.history_lbl.grid(column=1, row=0, padx=5)
-
 
     def _build_history_selector(self) -> None:
         self.history_var = tk.StringVar()
         self.history_combo = ttk.Combobox(
             self.master, textvariable=self.history_var,
-            state="readonly", width=20, font=self.font
+            state="readonly", font=self.font, width=20
         )
-        self.history_combo.bind(
-            "<<ComboboxSelected>>", lambda _: self._load_history_image()
-        )
+        self.history_combo.bind("<<ComboboxSelected>>", lambda _: self._load_history_image())
         self.history_combo.grid(
             column=0, row=3, columnspan=2, sticky=tk.W, padx=10, pady=5
         )
 
-
     def _build_save_buttons(self) -> None:
-            tk.Button(
-                self.master, text="Save Latest", font=self.font,
-                command=lambda: save_photoimage(self.latest_lbl)
-            ).grid(column=2, row=2, sticky=tk.W, padx=5)
-
-            tk.Button(
-                self.master, text="Save History", font=self.font,
-                command=lambda: save_photoimage(self.history_lbl)
-            ).grid(column=2, row=3, sticky=tk.W, padx=5)
+        tk.Button(
+            self.master, text="Save Latest", font=self.font,
+            command=lambda: save_photoimage(self.latest_lbl)
+        ).grid(column=2, row=2, sticky=tk.W, padx=5)
+        tk.Button(
+            self.master, text="Save History", font=self.font,
+            command=lambda: save_photoimage(self.history_lbl)
+        ).grid(column=2, row=3, sticky=tk.W, padx=5)
 
 
     def _build_pressure_command(self) -> None:
+        """Entry + button to send a new CPAP pressure command."""
         tk.Label(
             self.master, text="New Pressure:", font=self.font
         ).grid(column=0, row=4, sticky=tk.E, padx=5, pady=5)
 
-        self.new_pressure_var = tk.IntVar()
-        tk.Entry(
-            self.master, textvariable=self.new_pressure_var,
-            font=self.font, width=5
-        ).grid(column=1, row=4, sticky=tk.W, padx=5)
+        # Use a StringVar so we can validate text before converting to int
+        self.new_pressure_var = tk.StringVar()
 
-        tk.Button(
+        # Register our validation callback
+        vcmd = (self.master.register(self._validate_pressure), "%P")
+
+        entry = tk.Entry(
+            self.master,
+            textvariable=self.new_pressure_var,
+            font=self.font,
+            width=5,
+            validate="key",
+            validatecommand=vcmd
+        )
+        entry.grid(column=1, row=4, sticky=tk.W, padx=5)
+
+        # Create the Send button disabled by default
+        self.send_btn = tk.Button(
             self.master, text="Send", font=self.font,
-            command=self._on_send_pressure
-        ).grid(column=2, row=4, sticky=tk.W, padx=5)
+            command=self._on_send_pressure,
+            state=tk.DISABLED
+        )
+        self.send_btn.grid(column=2, row=4, sticky=tk.W, padx=5)
+
+        # Whenever the text changes, re‑evaluate whether Send should be enabled
+        self.new_pressure_var.trace_add("write", lambda *args: self._toggle_send_state())
 
 
-    def _on_room(self) -> None:
+    def _validate_pressure(self, proposed: str) -> bool:
+        """
+        Called on each keypress. Allows only:
+         • empty string (so user can backspace)
+         • digits that parse to int between 4 and 25
+        """
+        if proposed == "":
+            return True
+        if not proposed.isdigit():
+            return False
+        val = int(proposed)
+        return 4 <= val <= 25
+
+    def _toggle_send_state(self) -> None:
+        """
+        After any change to new_pressure_var, enable Send only if
+        it currently holds an integer 4–25.
+        """
+        text = self.new_pressure_var.get()
+        if text.isdigit() and 4 <= int(text) <= 25:
+            self.send_btn.config(state=tk.NORMAL)
+        else:
+            self.send_btn.config(state=tk.DISABLED)
+
+    def _on_room_change(self) -> None:
+        """Clear previous data and load new room’s data."""
+        # reset displays
+        for var in self.info_vars.values():
+            var.set("—")
+        self.latest_lbl.config(image=self.blank_photo)
+        self.latest_lbl.image = self.blank_photo
+        self.history_lbl.config(image=self.blank_photo)
+        self.history_lbl.image = self.blank_photo
+        self.history_combo['values'] = []
+        self.history_var.set("")
+        # set new room and refresh
         try:
             self.current_room = int(self.room_var.get())
         except ValueError:
-            return
-        self._refresh()
-
+            self.current_room = None
+        if self.current_room is not None:
+            self._refresh()
 
     def _poll(self) -> None:
+        """Periodic refresh every POLL_INTERVAL_MS."""
         if self.current_room is not None:
             self._refresh()
         self.master.after(POLL_INTERVAL_MS, self._poll)
 
-
     def _refresh(self) -> None:
-        """Refresh patient info, images, and history list."""
+        """Fetch and display latest data, image, and update history list."""
         room = self.current_room
         if room is None:
             return
-
         try:
             data = fetch_latest_data(room)
         except APIError as e:
             messagebox.showerror("Error", str(e))
             return
 
+        # update text fields
         self.info_vars["MRN:"].set(data.get("mrn", "—"))
         self.info_vars["Name:"].set(data.get("name", "—"))
         self.info_vars["Pressure:"].set(data.get("pressure", "—"))
-        self.info_vars["Breathing Rate:"].set(
-            data.get("breathing_rate", "—")
-        )
+        self.info_vars["Breathing Rate:"].set(data.get("breathing_rate", "—"))
 
         apnea = data.get("apnea_count", 0)
         self.info_vars["Apnea Count:"].set(str(apnea))
-        apnea_lbl = self.info_vars["Apnea Count:"]
-
-
         color = "red" if apnea >= 2 else "black"
-        self.latest_lbl.master.master.nametowidget(
-            self.latest_lbl._name
-        ).config(fg=color)
+        # locate the Apnea label widget and set fg
+        # it’s the second widget in the row 4 of info_frame
+        self.master.nametowidget(f".!frame.!label{5}").config(fg=color)
 
-        ts_text = format_timestamp(data.get("timestamp", ""))
-        self.info_vars["Timestamp:"].set(ts_text)
+        self.info_vars["Timestamp:"].set(format_timestamp(data.get("timestamp", "")))
 
+        # latest image
         try:
             img = download_flow_image(room, "latest")
             photo = ImageTk.PhotoImage(resize_for_display(img))
@@ -291,21 +312,19 @@ class MonitoringStationGUI:
         except APIError:
             pass
 
-        # history list
+        # history timestamps
         try:
             stamps = fetch_history_timestamps(room)
         except APIError:
             stamps = []
-        self.history_combo["values"] = stamps
-
+        self.history_combo['values'] = stamps
 
     def _load_history_image(self) -> None:
-        """Load and display the selected historical image."""
+        """Fetch and show the user-selected historical flow image."""
         room = self.current_room
         ts = self.history_var.get()
         if room is None or not ts:
             return
-
         try:
             img = download_flow_image(room, ts)
             photo = ImageTk.PhotoImage(resize_for_display(img))
@@ -314,20 +333,14 @@ class MonitoringStationGUI:
         except APIError as e:
             messagebox.showerror("Error", str(e))
 
-
     def _on_send_pressure(self) -> None:
-        """Validate and send a new pressure command to the server."""
+        """Send the validated CPAP pressure command to the server."""
         room = self.current_room
         if room is None:
             return
 
-        p = self.new_pressure_var.get()
-        if p < 4 or p > 25:
-            messagebox.showerror(
-                "Invalid", "Pressure must be between 4 and 25."
-            )
-            return
-
+        # At this point, new_pressure_var is guaranteed 4–25
+        p = int(self.new_pressure_var.get())
         try:
             resp_text = send_pressure_command(room, p)
             messagebox.showinfo("Success", resp_text)
