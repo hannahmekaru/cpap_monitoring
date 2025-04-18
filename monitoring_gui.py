@@ -160,3 +160,35 @@ class MonitoringStationGUI:
         self.room_combo["values"] = rooms
         self.room_combo.bind("<<ComboboxSelected>>", lambda _: self._on_room())
         self.room_combo.grid(column=1, row=0, sticky=tk.W, padx=5, pady=5)
+
+
+    def _build_info_frame(self) -> None:
+        frame = tk.Frame(self.master)
+        frame.grid(column=0, row=1, columnspan=3, sticky=tk.W, padx=10)
+
+        labels = ["MRN:", "Name:", "Pressure:", "Breathing Rate:",
+                  "Apnea Count:", "Timestamp:"]
+        self.info_vars: Dict[str, tk.StringVar] = {}
+        for i, text in enumerate(labels):
+            tk.Label(frame, text=text, font=self.font)\
+                .grid(column=0, row=i, sticky=tk.E)
+            var = tk.StringVar(value="—")
+            lbl = tk.Label(frame, textvariable=var, font=self.font)
+            lbl.grid(column=1, row=i, sticky=tk.W, padx=5)
+            self.info_vars[text] = var
+
+
+    def _build_image_frame(self) -> None:
+        frame = tk.Frame(self.master)
+        frame.grid(column=0, row=2, columnspan=3, pady=10)
+
+        blank = Image.new("RGB", (1, 1), "white")
+        self.latest_photo = ImageTk.PhotoImage(resize_for_display(blank))
+        self.latest_lbl = tk.Label(frame, image=self.latest_photo)
+        self.latest_lbl.image = self.latest_photo
+        self.latest_lbl.grid(column=0, row=0, padx=5)
+
+        self.history_photo = ImageTk.PhotoImage(resize_for_display(blank))
+        self.history_lbl = tk.Label(frame, image=self.history_photo)
+        self.history_lbl.image = self.history_photo
+        self.history_lbl.grid(column=1, row=0, padx=5)
