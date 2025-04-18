@@ -313,3 +313,23 @@ class MonitoringStationGUI:
             self.history_lbl.image = photo
         except APIError as e:
             messagebox.showerror("Error", str(e))
+
+
+    def _on_send_pressure(self) -> None:
+        """Validate and send a new pressure command to the server."""
+        room = self.current_room
+        if room is None:
+            return
+
+        p = self.new_pressure_var.get()
+        if p < 4 or p > 25:
+            messagebox.showerror(
+                "Invalid", "Pressure must be between 4 and 25."
+            )
+            return
+
+        try:
+            resp_text = send_pressure_command(room, p)
+            messagebox.showinfo("Success", resp_text)
+        except APIError as e:
+            messagebox.showerror("Error", str(e))
