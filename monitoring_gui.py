@@ -91,3 +91,23 @@ def resize_for_display(img: Image.Image, max_size: int = 300) -> Image.Image:
     scale = max_size / max(w, h)
     new_size = (int(w * scale), int(h * scale))
     return img.resize(new_size, Image.LANCZOS)
+
+
+def save_photoimage(label: tk.Label) -> None:
+    """
+    Save the PhotoImage from a tkinter Label to a PNG file.
+
+    The Label must have an attribute `.image` holding the PhotoImage.
+    """
+    filename = filedialog.asksaveasfilename(
+        defaultextension=".png",
+        filetypes=[("PNG Image", "*.png")]
+    )
+    if not filename:
+        return
+    try:
+        photo = label.image  # type: ignore
+        # write to disk
+        photo.write(filename, format="png")
+    except Exception as e:
+        messagebox.showerror("Save Error", f"Could not save image: {e}")
