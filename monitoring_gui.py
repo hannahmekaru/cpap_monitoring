@@ -6,6 +6,9 @@ from datetime import datetime
 from io import BytesIO
 from typing import List, Dict, Any, Optional
 
-
 SERVER_URL = "http://127.0.0.1:5000"
 POLL_INTERVAL_MS = 30_000  # 30 seconds
+
+
+class APIError(Exception):
+    """Raised when the server returns an unexpected status code."""
