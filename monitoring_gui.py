@@ -297,3 +297,19 @@ class MonitoringStationGUI:
         except APIError:
             stamps = []
         self.history_combo["values"] = stamps
+
+
+    def _load_history_image(self) -> None:
+        """Load and display the selected historical image."""
+        room = self.current_room
+        ts = self.history_var.get()
+        if room is None or not ts:
+            return
+
+        try:
+            img = download_flow_image(room, ts)
+            photo = ImageTk.PhotoImage(resize_for_display(img))
+            self.history_lbl.config(image=photo)
+            self.history_lbl.image = photo
+        except APIError as e:
+            messagebox.showerror("Error", str(e))
