@@ -52,3 +52,21 @@ def fetch_history_timestamps(room: int) -> List[str]:
         return resp.json()
     except requests.RequestException as e:
         raise APIError(f"Connection error: {e}")
+
+
+def download_flow_image(room: int, timestamp: str) -> Image.Image:
+    """
+    GET a CPAP flow image (latest or historical) for a room and timestamp.
+
+    Use timestamp="latest" for the most recent image.
+    """
+    try:
+        resp = requests.get(
+            f"{SERVER_URL}/api/rooms/{room}/patient/data/{timestamp}",
+            stream=True
+        )
+        if resp.status_code != 200:
+            raise APIError(f"GET image → {resp.status_code}")
+        return Image.open(BytesIO(resp.content))
+    except requests.RequestException as e:
+        raise APIError(f"Connection error: {e}")
