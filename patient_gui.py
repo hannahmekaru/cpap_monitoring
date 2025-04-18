@@ -177,6 +177,8 @@ def main_window():
         mrn_entry.delete(0, tk.END)
         room_entry.delete(0, tk.END)
         psi_entry.delete(0, tk.END)
+        breathing_result.config(text="")
+        apnea_result.config(text="", fg="black")
 
         default_image = open_image_file("no_data.jpg")
         default_tk_image = ImageTk.PhotoImage(default_image)
@@ -245,50 +247,44 @@ def main_window():
         mrn = mrn_entry.get()
         room_number = room_entry.get()
         pressure = psi_entry.get()
+        name = name_entry.get()
         validate = check_mrn_room(mrn, room_number)
         if validate is not True:
             messagebox.showerror("Input Error", validate)
             return
-        mrn_entry.config(state='disabled')
-        room_entry.config(state='disabled')
-        if name_entry.get() != "":
-            if pressure != "":
-                validate2 = check_pressure(pressure)
-                if validate2 is not True:
-                    messagebox.showerror("Input Error", "CPAP Pressure must be"
-                                         + " an integer between 4 and 25," +
-                                         " inclusive")
-                else:
-                    if breathing_result.cget("text") != "":
-                            # Make dictionary with all data and add to server
-                            # After sending to server, reset patient_image_filename to None
-                        return
-                    else:
-                            # Make dictionary with mrn, room number, and name
-                        return
+        patient_dict = {"mrn": int(mrn),
+                        "room_number": int(room_number),
+                        "name": name if name else None,
+                        }
+        if pressure != "":
+            validate2 = check_pressure(pressure)
+            if validate2 is not True:
+                messagebox.showerror("Input Error", "CPAP Pressure must be" +
+                                     " an integer between 4 and 25.")
+                return
+            else:
+                if breathing_result.cget("text") != "":
+                    patient_dict["cpap_pressure"] = int(pressure)
+                    patient_dict["cpap_data"] = {
+                    "breathing_rate": float(breathing_result.cget("text")),
+                    "apnea_events": int(apnea_result.cget("text")),
+                    "image_file": find_new_filename(current_image_filename)
+        }
+        
+        result = post_to_server(patient_dict)
+        print(patient_dict)
+        if result is True:
+            mrn_entry.config(state='disabled')
+            room_entry.config(state='disabled')
+            return
         else:
-            if pressure != "":
-                validate2 = check_pressure(pressure)
-                if validate2 is not True:
-                    messagebox.showerror("Input Error", "CPAP Pressure must be"
-                                         + " an integer between 4 and 25," +
-                                         " inclusive")
-                else:
-                    if breathing_result.cget("text") != "":
-                            # Make dictionary with mrn, room num, and cpap data
-                            # After sending to server, reset patient_image_filename to None
-                        return
-                    else:
-                            # Make dictionary with mrn and room number
-                        return
-
+            return
 
 
         # Post to server (use other function)
 
 
-    def post_to_server(mrn, room_num, name, cpap_pressure=None,
-                       filename=None):
+    def post_to_server(patient_dict):
         """ This function allows a user to upload the results of analyzed
         CPAP data to an external server.
 
@@ -307,10 +303,17 @@ def main_window():
        uploaded
 
         """
-        server = None  # Need to change to MongoDB
-
+        server = "http://127.0.0.1:5000"  # Need to change to MongoDB?
+        response = requests.post(server + "/upload",
+                                 json=patient_dict)
+        if response.status_code == 200:
+            messagebox.showinfo("Success!", "Data uploaded successfully!")
+            return True
+        else:
+            messagebox.showerror("Upload Error", "Failed to Upload")
+            return False
         # Add docstring and code to post to server
-        pass
+        
 
     send_data_button = tk.Button(root, text="Send Data to Server",
                                  font=button_font, bg="green",
