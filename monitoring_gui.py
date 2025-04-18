@@ -235,3 +235,17 @@ class MonitoringStationGUI:
             self.master, text="Send", font=self.font,
             command=self._on_send_pressure
         ).grid(column=2, row=4, sticky=tk.W, padx=5)
+
+
+    def _on_room(self) -> None:
+        try:
+            self.current_room = int(self.room_var.get())
+        except ValueError:
+            return
+        self._refresh()
+
+
+    def _poll(self) -> None:
+        if self.current_room is not None:
+            self._refresh()
+        self.master.after(POLL_INTERVAL_MS, self._poll)
