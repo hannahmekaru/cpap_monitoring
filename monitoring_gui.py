@@ -25,3 +25,18 @@ def fetch_rooms() -> List[int]:
         raise APIError(f"Connection error: {e}")
 
 
+def fetch_latest_data(room: int) -> Dict[str, Any]:
+    """
+    GET latest patient info and CPAP data for a given room.
+
+    Returns dict with keys: mrn, name, pressure, breathing_rate,
+    apnea_count, timestamp.
+    """
+    try:
+        resp = requests.get(f"{SERVER_URL}/api/rooms/{room}/patient/latest")
+        if resp.status_code != 200:
+            raise APIError(f"GET /api/rooms/{room}/patient/latest → "
+                           f"{resp.status_code}")
+        return resp.json()
+    except requests.RequestException as e:
+        raise APIError(f"Connection error: {e}")
