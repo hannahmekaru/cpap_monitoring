@@ -111,3 +111,12 @@ def save_photoimage(label: tk.Label) -> None:
         photo.write(filename, format="png")
     except Exception as e:
         messagebox.showerror("Save Error", f"Could not save image: {e}")
+
+
+def format_timestamp(ts_iso: str) -> str:
+    """Convert ISO timestamp to 'YYYY-MM-DD HH:MM:SS' or return '—'."""
+    try:
+        dt = datetime.fromisoformat(ts_iso)
+        return dt.strftime("%Y-%m-%d %H:%M:%S")
+    except Exception:
+        return "—"
