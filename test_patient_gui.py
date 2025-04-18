@@ -2,6 +2,12 @@ import patient_gui
 import pytest
 # Note that .get() from Tkinter will always geta string
 
+def test_open_image_file():
+    filename = "sample_data/patient_01.jpg"
+    new_size = patient_gui.open_image_file(filename).size
+    expected_size = (400, 267)
+    assert new_size == expected_size
+
 
 @pytest.mark.parametrize("in_data, expected", [
     (["14", "25"], True),

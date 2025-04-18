@@ -204,6 +204,8 @@ def main_window():
         if filename == "":
             return
         else:
+            global current_image_filename
+            current_image_filename = filename
             metrics = cpap_analysis.main(filename)
             breathing_rate = metrics[0]
             apnea_count = metrics[1]
@@ -247,16 +249,40 @@ def main_window():
         if validate is not True:
             messagebox.showerror("Input Error", validate)
             return
-        if pressure != "":
-            validate2 = check_pressure(pressure)
-            if validate2 is not True:
-                messagebox.showerror("Input Error", "CPAP Pressure must be" +
-                                     " an integer between 4 and 25, inclusive")
-            else:
-        # Must check to see if breathing rate exists. If so, then upload data
-        # with the pressure
-                mrn_entry.config(state='disabled')
-                room_entry.config(state='disabled')
+        mrn_entry.config(state='disabled')
+        room_entry.config(state='disabled')
+        if name_entry.get() != "":
+            if pressure != "":
+                validate2 = check_pressure(pressure)
+                if validate2 is not True:
+                    messagebox.showerror("Input Error", "CPAP Pressure must be"
+                                         + " an integer between 4 and 25," +
+                                         " inclusive")
+                else:
+                    if breathing_result.cget("text") != "":
+                            # Make dictionary with all data and add to server
+                            # After sending to server, reset patient_image_filename to None
+                        return
+                    else:
+                            # Make dictionary with mrn, room number, and name
+                        return
+        else:
+            if pressure != "":
+                validate2 = check_pressure(pressure)
+                if validate2 is not True:
+                    messagebox.showerror("Input Error", "CPAP Pressure must be"
+                                         + " an integer between 4 and 25," +
+                                         " inclusive")
+                else:
+                    if breathing_result.cget("text") != "":
+                            # Make dictionary with mrn, room num, and cpap data
+                            # After sending to server, reset patient_image_filename to None
+                        return
+                    else:
+                            # Make dictionary with mrn and room number
+                        return
+
+
 
         # Post to server (use other function)
 
