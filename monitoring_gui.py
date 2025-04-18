@@ -70,3 +70,16 @@ def download_flow_image(room: int, timestamp: str) -> Image.Image:
         return Image.open(BytesIO(resp.content))
     except requests.RequestException as e:
         raise APIError(f"Connection error: {e}")
+
+
+def send_pressure_command(room: int, new_pressure: int) -> str:
+    """POST a new CPAP pressure command; returns server response text."""
+    payload = {"new_pressure": new_pressure}
+    try:
+        resp = requests.post(f"{SERVER_URL}/api/rooms/{room}/pressure",
+                             json=payload)
+        if resp.status_code != 200:
+            raise APIError(f"POST /pressure → {resp.status_code}")
+        return resp.text
+    except requests.RequestException as e:
+        raise APIError(f"Connection error: {e}")
