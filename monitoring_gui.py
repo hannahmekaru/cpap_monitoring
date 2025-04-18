@@ -141,3 +141,22 @@ class MonitoringStationGUI:
         self._build_pressure_command()
 
         self.master.after(1_000, self._poll)
+
+
+    def _build_room_selector(self) -> None:
+        label = tk.Label(self.master, text="Room:", font=self.font)
+        label.grid(column=0, row=0, sticky=tk.E, padx=5, pady=5)
+
+        self.room_var = tk.StringVar()
+        self.room_combo = ttk.Combobox(
+            self.master, textvariable=self.room_var, state="readonly",
+            width=10, font=self.font
+        )
+        try:
+            rooms = fetch_rooms()
+        except APIError as e:
+            messagebox.showerror("Error", str(e))
+            rooms = []
+        self.room_combo["values"] = rooms
+        self.room_combo.bind("<<ComboboxSelected>>", lambda _: self._on_room())
+        self.room_combo.grid(column=1, row=0, sticky=tk.W, padx=5, pady=5)
