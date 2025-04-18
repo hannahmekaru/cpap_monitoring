@@ -249,3 +249,51 @@ class MonitoringStationGUI:
         if self.current_room is not None:
             self._refresh()
         self.master.after(POLL_INTERVAL_MS, self._poll)
+
+
+    def _refresh(self) -> None:
+        """Refresh patient info, images, and history list."""
+        room = self.current_room
+        if room is None:
+            return
+
+        try:
+            data = fetch_latest_data(room)
+        except APIError as e:
+            messagebox.showerror("Error", str(e))
+            return
+
+        self.info_vars["MRN:"].set(data.get("mrn", "—"))
+        self.info_vars["Name:"].set(data.get("name", "—"))
+        self.info_vars["Pressure:"].set(data.get("pressure", "—"))
+        self.info_vars["Breathing Rate:"].set(
+            data.get("breathing_rate", "—")
+        )
+
+        apnea = data.get("apnea_count", 0)
+        self.info_vars["Apnea Count:"].set(str(apnea))
+        apnea_lbl = self.info_vars["Apnea Count:"]
+
+
+        color = "red" if apnea >= 2 else "black"
+        self.latest_lbl.master.master.nametowidget(
+            self.latest_lbl._name
+        ).config(fg=color)
+
+        ts_text = format_timestamp(data.get("timestamp", ""))
+        self.info_vars["Timestamp:"].set(ts_text)
+
+        try:
+            img = download_flow_image(room, "latest")
+            photo = ImageTk.PhotoImage(resize_for_display(img))
+            self.latest_lbl.config(image=photo)
+            self.latest_lbl.image = photo
+        except APIError:
+            pass
+
+        # history list
+        try:
+            stamps = fetch_history_timestamps(room)
+        except APIError:
+            stamps = []
+        self.history_combo["values"] = stamps
