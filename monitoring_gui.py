@@ -206,3 +206,32 @@ class MonitoringStationGUI:
         self.history_combo.grid(
             column=0, row=3, columnspan=2, sticky=tk.W, padx=10, pady=5
         )
+
+
+    def _build_save_buttons(self) -> None:
+            tk.Button(
+                self.master, text="Save Latest", font=self.font,
+                command=lambda: save_photoimage(self.latest_lbl)
+            ).grid(column=2, row=2, sticky=tk.W, padx=5)
+
+            tk.Button(
+                self.master, text="Save History", font=self.font,
+                command=lambda: save_photoimage(self.history_lbl)
+            ).grid(column=2, row=3, sticky=tk.W, padx=5)
+
+
+    def _build_pressure_command(self) -> None:
+        tk.Label(
+            self.master, text="New Pressure:", font=self.font
+        ).grid(column=0, row=4, sticky=tk.E, padx=5, pady=5)
+
+        self.new_pressure_var = tk.IntVar()
+        tk.Entry(
+            self.master, textvariable=self.new_pressure_var,
+            font=self.font, width=5
+        ).grid(column=1, row=4, sticky=tk.W, padx=5)
+
+        tk.Button(
+            self.master, text="Send", font=self.font,
+            command=self._on_send_pressure
+        ).grid(column=2, row=4, sticky=tk.W, padx=5)
