@@ -12,3 +12,14 @@ POLL_INTERVAL_MS = 30_000  # 30 seconds
 
 class APIError(Exception):
     """Raised when the server returns an unexpected status code."""
+
+
+def fetch_rooms() -> List[int]:
+    """GET list of room numbers from the server."""
+    try:
+        resp = requests.get(f"{SERVER_URL}/api/rooms")
+        if resp.status_code != 200:
+            raise APIError(f"GET /api/rooms → {resp.status_code}")
+        return resp.json()
+    except requests.RequestException as e:
+        raise APIError(f"Connection error: {e}")
