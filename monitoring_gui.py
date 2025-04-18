@@ -333,3 +333,9 @@ class MonitoringStationGUI:
             messagebox.showinfo("Success", resp_text)
         except APIError as e:
             messagebox.showerror("Error", str(e))
+
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    MonitoringStationGUI(root)
+    root.mainloop()
