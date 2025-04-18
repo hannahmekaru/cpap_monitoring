@@ -192,3 +192,17 @@ class MonitoringStationGUI:
         self.history_lbl = tk.Label(frame, image=self.history_photo)
         self.history_lbl.image = self.history_photo
         self.history_lbl.grid(column=1, row=0, padx=5)
+
+
+    def _build_history_selector(self) -> None:
+        self.history_var = tk.StringVar()
+        self.history_combo = ttk.Combobox(
+            self.master, textvariable=self.history_var,
+            state="readonly", width=20, font=self.font
+        )
+        self.history_combo.bind(
+            "<<ComboboxSelected>>", lambda _: self._load_history_image()
+        )
+        self.history_combo.grid(
+            column=0, row=3, columnspan=2, sticky=tk.W, padx=10, pady=5
+        )
