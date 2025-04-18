@@ -83,3 +83,11 @@ def send_pressure_command(room: int, new_pressure: int) -> str:
         return resp.text
     except requests.RequestException as e:
         raise APIError(f"Connection error: {e}")
+
+
+def resize_for_display(img: Image.Image, max_size: int = 300) -> Image.Image:
+    """Resize PIL image to fit within max_size×max_size using LANCZOS."""
+    w, h = img.size
+    scale = max_size / max(w, h)
+    new_size = (int(w * scale), int(h * scale))
+    return img.resize(new_size, Image.LANCZOS)
