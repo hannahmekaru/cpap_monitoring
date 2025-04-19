@@ -74,3 +74,31 @@ def test_fetch_history_timestamps(mock_get, status, timestamps, should_raise):
             mg.fetch_history_timestamps(9)
     else:
         assert mg.fetch_history_timestamps(9) == timestamps
+
+
+@pytest.mark.parametrize("status,should_raise", [
+    (200, False),
+    (502, True),
+])
+@patch("monitoring_gui.requests.get")
+def test_download_flow_image(mock_get, status, should_raise):
+    """
+    Test download_flow_image:
+    - status 200 with valid PNG content should return Image
+    - status >=400 should raise APIError
+    """
+    content = b""
+    if status == 200:
+        # build a tiny PNG in memory
+        img = Image.new("RGB", (2, 2), "blue")
+        buf = BytesIO()
+        img.save(buf, format="PNG")
+        content = buf.getvalue()
+    mock_get.return_value = DummyResponse(status, None, content)
+    if should_raise:
+        with pytest.raises(mg.APIError):
+            mg.download_flow_image(3, "latest")
+    else:
+        out = mg.download_flow_image(3, "latest")
+        assert isinstance(out, Image.Image)
+        assert out.size == (2, 2)
