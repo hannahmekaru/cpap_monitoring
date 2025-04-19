@@ -6,7 +6,7 @@ from PIL import Image
 from unittest.mock import patch, Mock
 import tempfile
 
-import monitoring_gui as mg  # adjust if your module has a different name
+import monitoring_gui as mg
 
 
 class DummyResponse:
