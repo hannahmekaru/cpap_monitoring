@@ -3,6 +3,7 @@ from tkinter import font, ttk, filedialog, messagebox
 import requests
 from PIL import Image, ImageTk
 import cpap_analysis
+import base64
 
 
 def open_image_file(filename):
@@ -78,6 +79,50 @@ def find_new_filename(filename):
     """
     new_file = filename[:-4] + ".jpg"
     return new_file
+
+
+def get_base_64_string(filename):
+    """ This function obtains the base 64 string of an image file.
+    
+    This function takes in the name of an image file and converts it to its
+    base 64 equivalent. The base 64 string will be a proxy/identifier for the
+    image itself.
+    
+    :param filename: string with filename of image (.jpg in this case)
+    :returns b64_string: string with base 64 encoding
+    """
+    with open(filename, "rb") as image_file:
+         b64_bytes = base64.b64encode(image_file.read())
+         b64_string = str(b64_bytes, encoding='utf-8')
+         return b64_string
+
+
+def post_to_server(patient_dict):
+    """ This function allows a user to upload the results of analyzed
+    CPAP data to an external server.
+
+    This function is connected to a button in which pressing it will
+    send the results of the analyzed CPAP data along with patient
+    information to the MongoDB server.
+
+    This function does not have any parameters and does not return
+    anything, but it will post the following information:
+
+    - the patient medical record number
+    - the patient room number
+    - if entered, the patient name
+    - if both a CPAP pressure and CPAP calculated data have been entered,
+   CPAP pressure, breathing rate, apnea count, and CPAP flow image are all
+   uploaded
+
+    """
+    server = "http://127.0.0.1:5000"  # Need to change to MongoDB?
+    response = requests.post(server + "/upload",
+                             json=patient_dict)
+    if response.status_code == 200:
+        return True
+    else:
+        return False
 
 
 def main_window():
@@ -199,15 +244,10 @@ def main_window():
         Breathing rate, number of apnea events, and flow vs time data will
         all be displayed in the GUI.
         """
-        # Adjust this to send filename to CPAP file
-        # Configure breathing rate, num of apnea events, and display flow/time
-        # using change image function?
         filename = filedialog.askopenfilename()
         if filename == "":
             return
         else:
-            global current_image_filename
-            current_image_filename = filename
             metrics = cpap_analysis.main(filename)
             breathing_rate = metrics[0]
             apnea_count = metrics[1]
@@ -216,6 +256,7 @@ def main_window():
                 apnea_result.config(text=apnea_count, fg="red")
             else:
                 apnea_result.config(text=apnea_count)
+            global new_filename
             new_filename = find_new_filename(filename)
             flow_time = open_image_file(new_filename)
             flow_time_tk = ImageTk.PhotoImage(flow_time)
@@ -268,51 +309,19 @@ def main_window():
                     patient_dict["cpap_data"] = {
                     "breathing_rate": float(breathing_result.cget("text")),
                     "apnea_events": int(apnea_result.cget("text")),
-                    "image_file": find_new_filename(current_image_filename)
+                    "flow_image": get_base_64_string(new_filename)
         }
-        
+
         result = post_to_server(patient_dict)
         print(patient_dict)
         if result is True:
+            messagebox.showinfo("Success!", "Data uploaded successfully!")
             mrn_entry.config(state='disabled')
             room_entry.config(state='disabled')
             return
         else:
-            return
-
-
-        # Post to server (use other function)
-
-
-    def post_to_server(patient_dict):
-        """ This function allows a user to upload the results of analyzed
-        CPAP data to an external server.
-
-        This function is connected to a button in which pressing it will
-        send the results of the analyzed CPAP data along with patient
-        information to the MongoDB server.
-
-        This function does not have any parameters and does not return
-        anything, but it will post the following information:
-
-        - the patient medical record number
-        - the patient room number
-        - if entered, the patient name
-        - if both a CPAP pressure and CPAP calculated data have been entered,
-       CPAP pressure, breathing rate, apnea count, and CPAP flow image are all
-       uploaded
-
-        """
-        server = "http://127.0.0.1:5000"  # Need to change to MongoDB?
-        response = requests.post(server + "/upload",
-                                 json=patient_dict)
-        if response.status_code == 200:
-            messagebox.showinfo("Success!", "Data uploaded successfully!")
-            return True
-        else:
             messagebox.showerror("Upload Error", "Failed to Upload")
-            return False
-        # Add docstring and code to post to server
+            return
         
 
     send_data_button = tk.Button(root, text="Send Data to Server",
@@ -336,3 +345,4 @@ def main_window():
 
 if __name__ == "__main__":
     main_window()
+    print(get_base_64_string("sample_data\patient_01.jpg"))

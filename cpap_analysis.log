@@ -1,0 +1,49 @@
+2025-04-12 17:16:11,732 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-12 17:16:45,586 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_02.txt
+2025-04-12 17:18:20,132 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_02.txt
+2025-04-12 17:23:00,522 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_03.txt
+2025-04-12 17:26:04,770 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_04.txt
+2025-04-12 17:28:03,076 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-12 17:29:04,101 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_07.txt
+2025-04-12 17:29:04,180 ERROR: Line 4643:                           Error processing line ',4973,4973,1638,5356,5375,1638'. could not convert string to float: ''. Skipping line.
+2025-04-12 17:29:04,180 ERROR: Line 4680:                           Error processing line '48.253,,4116,1638,4568,4607,1638'. could not convert string to float: ''. Skipping line.
+2025-04-12 17:30:20,056 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-12 17:30:46,904 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-12 17:32:54,503 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-12 17:33:01,529 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_03.txt
+2025-04-12 17:36:02,139 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-12 17:36:46,810 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_06.txt
+2025-04-12 17:36:46,870 ERROR: Line 358:                           Error processing line 'bad data,5129,1638,5131,5333,5343,1638'. could not convert string to float: 'bad data'. Skipping line.
+2025-04-12 17:36:46,881 ERROR: Line 364:                           Error processing line '5.114,bad data,1638,5189,5334,5345,1638'. could not convert string to float: 'bad data'. Skipping line.
+2025-04-12 17:37:47,966 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-14 13:06:29,707 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_03.txt
+2025-04-14 13:54:28,363 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-14 18:07:19,956 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_04.txt
+2025-04-18 12:16:28,826 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.jpg
+2025-04-18 12:16:28,834 ERROR: Error reading file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.jpg: 'charmap' codec can't decode byte 0x81 in position 251: character maps to <undefined>
+2025-04-18 12:16:35,638 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-18 12:16:41,278 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_02.txt
+2025-04-18 12:31:16,899 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_06.txt
+2025-04-18 12:31:16,914 ERROR: Line 358:                           Error processing line 'bad data,5129,1638,5131,5333,5343,1638'. could not convert string to float: 'bad data'. Skipping line.
+2025-04-18 12:31:16,914 ERROR: Line 364:                           Error processing line '5.114,bad data,1638,5189,5334,5345,1638'. could not convert string to float: 'bad data'. Skipping line.
+2025-04-18 12:32:11,230 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_06.txt
+2025-04-18 12:32:11,231 ERROR: Line 358:                           Error processing line 'bad data,5129,1638,5131,5333,5343,1638'. could not convert string to float: 'bad data'. Skipping line.
+2025-04-18 12:32:11,231 ERROR: Line 364:                           Error processing line '5.114,bad data,1638,5189,5334,5345,1638'. could not convert string to float: 'bad data'. Skipping line.
+2025-04-18 12:34:43,516 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_05.txt
+2025-04-18 12:35:46,988 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_02.txt
+2025-04-18 12:37:34,259 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_02.txt
+2025-04-18 12:41:10,046 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_02.jpg
+2025-04-18 12:41:10,046 ERROR: Error reading file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_02.jpg: 'charmap' codec can't decode byte 0x81 in position 251: character maps to <undefined>
+2025-04-18 12:41:14,108 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-18 12:41:19,279 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_06.txt
+2025-04-18 12:41:19,281 ERROR: Line 358:                           Error processing line 'bad data,5129,1638,5131,5333,5343,1638'. could not convert string to float: 'bad data'. Skipping line.
+2025-04-18 12:41:19,281 ERROR: Line 364:                           Error processing line '5.114,bad data,1638,5189,5334,5345,1638'. could not convert string to float: 'bad data'. Skipping line.
+2025-04-18 12:44:09,624 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_03.txt
+2025-04-18 12:44:59,350 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-18 12:50:58,412 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-18 12:51:03,110 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_03.txt
+2025-04-18 12:55:07,242 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-18 13:01:30,127 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-18 13:01:44,158 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_02.txt
+2025-04-18 13:15:05,707 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-18 13:15:19,409 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_02.txt
