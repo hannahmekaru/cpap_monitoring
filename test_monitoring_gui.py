@@ -59,3 +59,18 @@ def test_fetch_latest_data(mock_get, status, payload, should_raise):
             mg.fetch_latest_data(7)
     else:
         assert mg.fetch_latest_data(7) == payload
+
+
+@pytest.mark.parametrize("status,timestamps,should_raise", [
+    (200, ["2025-04-18T12:00:00", "2025-04-18T12:30:00"], False),
+    (404, None, True),
+])
+@patch("monitoring_gui.requests.get")
+def test_fetch_history_timestamps(mock_get, status, timestamps, should_raise):
+    """Test fetch_history_timestamps for list retrieval and HTTP error."""
+    mock_get.return_value = DummyResponse(status, timestamps)
+    if should_raise:
+        with pytest.raises(mg.APIError):
+            mg.fetch_history_timestamps(9)
+    else:
+        assert mg.fetch_history_timestamps(9) == timestamps
