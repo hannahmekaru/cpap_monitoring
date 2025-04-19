@@ -118,3 +118,15 @@ def test_send_pressure_command(mock_post, status, text, should_raise):
             mg.send_pressure_command(5, 20)
     else:
         assert mg.send_pressure_command(5, 20) == "Updated"
+
+
+@pytest.mark.parametrize("orig,max_s,expected", [
+    ((400, 200), 100, (100, 50)),
+    ((50, 300), 150, (25, 150)),
+    ((10, 10),   50,  (50, 50)),
+])
+def test_resize_for_display(orig, max_s, expected):
+    """Test resize_for_display preserves aspect ratio correctly."""
+    img = Image.new("RGB", orig, "red")
+    out = mg.resize_for_display(img, max_size=max_s)
+    assert out.size == expected
