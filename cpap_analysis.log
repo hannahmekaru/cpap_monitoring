@@ -47,3 +47,10 @@
 2025-04-18 13:01:44,158 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_02.txt
 2025-04-18 13:15:05,707 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
 2025-04-18 13:15:19,409 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_02.txt
+2025-04-19 13:27:23,798 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-19 13:29:29,866 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_02.txt
+2025-04-19 13:32:13,739 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-19 13:47:40,750 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.jpg
+2025-04-19 13:47:40,750 ERROR: Error reading file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.jpg: 'charmap' codec can't decode byte 0x81 in position 251: character maps to <undefined>
+2025-04-19 13:47:44,671 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-19 13:55:11,518 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_01.txt

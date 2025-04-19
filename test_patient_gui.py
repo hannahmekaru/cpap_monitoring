@@ -6,7 +6,7 @@ import base64
 def test_open_image_file():
     filename = "sample_data/patient_01.jpg"
     new_size = patient_gui.open_image_file(filename).size
-    expected_size = (400, 300)
+    expected_size = (400, 267)
     assert new_size == expected_size
 
 

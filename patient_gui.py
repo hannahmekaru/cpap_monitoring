@@ -1,11 +1,14 @@
 import tkinter as tk
 from tkinter import font, ttk, filedialog, messagebox
 import requests
-from PIL import Image, ImageTk
+from PIL import Image, ImageTk, ImageOps
 import cpap_analysis
 import base64
+import threading
+import time
 
-
+server = "http://127.0.0.1:5000"  # Need to change to MongoDB?
+last_polled_psi = None
 def open_image_file(filename):
     """ This function reads in the name of a file containing an image and
     rescales it so it can easily integrate with the GUI.
@@ -17,6 +20,7 @@ def open_image_file(filename):
     :return pillow_image: Rescaled image of file contents.
     """
     pillow_image = Image.open(filename)
+    pillow_image = ImageOps.exif_transpose(pillow_image)
     width, height = pillow_image.size
     if width >= height:
         scale_factor = 400 / width
@@ -116,7 +120,6 @@ def post_to_server(patient_dict):
    uploaded
 
     """
-    server = "http://127.0.0.1:5000"  # Need to change to MongoDB?
     response = requests.post(server + "/upload",
                              json=patient_dict)
     if response.status_code == 200:
@@ -346,7 +349,38 @@ def main_window():
     image_widget.grid(column=2, row=1, rowspan=3,
                       columnspan=2, padx=20, pady=20)
     image_widget.image = tk_image
-
+    
+    def get_psi_from_monitoring():
+        """ This function retrieves the pressure from the
+        monitoring station and updates the CPAP Pressure value.
+        
+        This function is called every 30 seconds and looks to see if the
+        monitoring station has commanded a new CPAP pressure. If so, it will
+        change the value of the CPAP pressure entry box in the Patient GUI.
+        
+        This function does not have any parameters and does not return anything,
+        but it will update the CPAP pressure entry box on the GUI based on the
+        results of a get request.
+        """
+        global last_polled_psi
+        while True:
+            room_num = room_entry.get().strip()
+            if room_num.isdigit():
+                response = requests.get(
+                    f"{server}/api/rooms/{room_num}/pressure", timeout=3)
+                response.raise_for_status()
+                server_pressure = response.json().get("pressure")
+                psi_result = check_pressure(server_pressure)
+                if (psi_result and server_pressure != last_polled_psi
+                    and server_pressure != int(psi_entry.get())):
+                    last_polled_psi = server_pressure
+                    psi_entry.delete(0, tk.END)
+                    psi_entry.insert(0, str(server_pressure))
+                    
+            time.sleep(30)
+                    
+                
+    threading.Thread(target=get_psi_from_monitoring, daemon=True).start()
 
     root.mainloop()
 
