@@ -105,7 +105,7 @@ def format_timestamp(iso: str) -> str:
 
 
 class MonitoringStationGUI:
-    """Single‐module, modular Tkinter GUI for the Sleep Lab Monitoring Station."""
+    """Tkinter GUI for the Sleep Lab Monitoring Station."""
 
     def __init__(self, master: tk.Tk):
         self.master = master
