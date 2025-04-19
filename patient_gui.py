@@ -9,6 +9,8 @@ import time
 
 server = "http://127.0.0.1:5000"  # Need to change to MongoDB?
 last_polled_psi = None
+
+
 def open_image_file(filename):
     """ This function reads in the name of a file containing an image and
     rescales it so it can easily integrate with the GUI.
@@ -87,18 +89,18 @@ def find_new_filename(filename):
 
 def get_base_64_string(filename):
     """ This function obtains the base 64 string of an image file.
-    
+
     This function takes in the name of an image file and converts it to its
     base 64 equivalent. The base 64 string will be a proxy/identifier for the
     image itself.
-    
+
     :param filename: string with filename of image (.jpg in this case)
     :returns b64_string: string with base 64 encoding
     """
     with open(filename, "rb") as image_file:
-         b64_bytes = base64.b64encode(image_file.read())
-         b64_string = str(b64_bytes, encoding='utf-8')
-         return b64_string
+        b64_bytes = base64.b64encode(image_file.read())
+        b64_string = str(b64_bytes, encoding='utf-8')
+        return b64_string
 
 
 def post_to_server(patient_dict):
@@ -180,12 +182,11 @@ def main_window():
                               font=font.Font(size=8),
                               fg='red')
     required_label.grid(column=0, row=6, sticky='W')
-    
-    required_label2 = tk.Label(root, text= "To upload any CPAP data, a " +
+
+    required_label2 = tk.Label(root, text="To upload any CPAP data, a " +
                                "pressure must be entered AND a datafile must" +
-                               " be selected.",
-                              font=font.Font(size=12),
-                              fg='red')
+                               " be selected.", font=font.Font(size=12),
+                               fg='red')
     required_label2.grid(column=2, row=8, sticky='W')
 
     breathing_rate = tk.Label(root, text="Breathing Rate (Breaths/min):")
@@ -212,7 +213,7 @@ def main_window():
         anything.
         """
         root.destroy()
- 
+
     button_font = font.Font(size=12)
     exit_button = tk.Button(root, text="Exit App", font=button_font,
                             bg="red", command=exit_button_cmd)
@@ -318,10 +319,10 @@ def main_window():
                 if breathing_result.cget("text") != "":
                     patient_dict["cpap_pressure"] = int(pressure)
                     patient_dict["cpap_data"] = {
-                    "breathing_rate": float(breathing_result.cget("text")),
-                    "apnea_events": int(apnea_result.cget("text")),
-                    "flow_image": get_base_64_string(new_filename)
-        }
+                        "breathing_rate": float(breathing_result.cget("text")),
+                        "apnea_events": int(apnea_result.cget("text")),
+                        "flow_image": get_base_64_string(new_filename)
+                    }
 
         result = post_to_server(patient_dict)
         print(patient_dict)
@@ -333,7 +334,6 @@ def main_window():
         else:
             messagebox.showerror("Upload Error", "Failed to Upload")
             return
-        
 
     send_data_button = tk.Button(root, text="Send Data to Server",
                                  font=button_font, bg="green",
@@ -349,18 +349,18 @@ def main_window():
     image_widget.grid(column=2, row=1, rowspan=3,
                       columnspan=2, padx=20, pady=20)
     image_widget.image = tk_image
-    
+
     def get_psi_from_monitoring():
         """ This function retrieves the pressure from the
         monitoring station and updates the CPAP Pressure value.
-        
+
         This function is called every 30 seconds and looks to see if the
         monitoring station has commanded a new CPAP pressure. If so, it will
         change the value of the CPAP pressure entry box in the Patient GUI.
-        
-        This function does not have any parameters and does not return anything,
-        but it will update the CPAP pressure entry box on the GUI based on the
-        results of a get request.
+
+        This function does not have any parameters and does not return
+        anything, but it will update the CPAP pressure entry box on the GUI
+        based on the results of a GET request.
         """
         global last_polled_psi
         while True:
@@ -371,15 +371,17 @@ def main_window():
                 response.raise_for_status()
                 server_pressure = response.json().get("pressure")
                 psi_result = check_pressure(server_pressure)
-                if (psi_result and server_pressure != last_polled_psi
-                    and server_pressure != int(psi_entry.get())):
+                if (
+                    psi_result
+                    and server_pressure != last_polled_psi
+                    and server_pressure != int(psi_entry.get())
+                ):
                     last_polled_psi = server_pressure
                     psi_entry.delete(0, tk.END)
                     psi_entry.insert(0, str(server_pressure))
-                    
+
             time.sleep(30)
-                    
-                
+
     threading.Thread(target=get_psi_from_monitoring, daemon=True).start()
 
     root.mainloop()

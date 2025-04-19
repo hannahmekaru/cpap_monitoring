@@ -4,6 +4,7 @@ from pymongo import MongoClient
 
 app = Flask(__name__)
 
+
 def connect_to_db():
     """Connect to MongoDB and return collection."""
     print("Connecting to database...")
@@ -22,15 +23,15 @@ def upload_data():
     mrn = data["mrn"]
     room = data["room_number"]
 
-    identify     = {"mrn": mrn, "room_number": room}
-    patient   = collection.find_one(identify)
-    new_name  = data.get("name")
+    identify = {"mrn": mrn, "room_number": room}
+    patient = collection.find_one(identify)
+    new_name = data.get("name")
     new_pressure = data.get("cpap_pressure")
-    new_cpap  = data.get("cpap_data")
+    new_cpap = data.get("cpap_data")
     if new_cpap is not None:
         new_cpap = dict(new_cpap)
         new_cpap["timestamp_received"] = datetime.now()
-        
+
     if patient is None:
         doc = {"mrn": mrn, "room_number": room}
         if new_name:
@@ -53,10 +54,12 @@ def upload_data():
 
     if new_cpap:
         if isinstance(patient.get("cpap_data"), dict):
-            collection.update_one(identify,
+            collection.update_one(
+                identify,
                 {"$set": {"cpap_data": [patient["cpap_data"]]}})
-        collection.update_one(identify,
-            {"$set" : updates, "$push": {"cpap_data": new_cpap}})
+        collection.update_one(
+            identify,
+            {"$set": updates, "$push": {"cpap_data": new_cpap}})
     elif updates:
         collection.update_one(identify, {"$set": updates})
 
@@ -89,6 +92,7 @@ def room_pressure(room: int):
 @app.route("/", methods=["GET"])
 def server_status():
     return "Final project server is running!"
+
 
 if __name__ == "__main__":
     client, db, collection = connect_to_db()
