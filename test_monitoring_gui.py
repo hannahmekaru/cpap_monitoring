@@ -140,3 +140,24 @@ def test_resize_for_display(orig, max_s, expected):
 def test_format_timestamp(iso, expected):
     """Test format_timestamp with valid and invalid ISO strings."""
     assert mg.format_timestamp(iso) == expected
+
+
+@pytest.mark.parametrize("returned,should_exist", [
+    ("saved.png", True),
+    ("", False),
+])
+@patch("monitoring_gui.filedialog.asksaveasfilename")
+def test_save_photoimage(mock_save, returned, should_exist, tmp_path):
+    """
+    Test save_photoimage:
+    - when asksaveasfilename returns a path, a file should be created
+    - when it returns '', no file and no error
+    """
+    target = tmp_path / returned
+    mock_save.return_value = str(target)
+    class FakePhoto:
+        def write(self, fn, fmt):
+            open(fn, "wb").close()
+    label = Mock(image=FakePhoto())
+    mg.save_photoimage(label)
+    assert target.exists() is should_exist
