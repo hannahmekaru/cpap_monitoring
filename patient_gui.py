@@ -172,10 +172,18 @@ def main_window():
                             font=small_font)
     psi_instruct.grid(column=0, row=5, sticky='W')
 
-    required_label = tk.Label(root, text="*Required to upload to server.",
+    required_label = tk.Label(root, text="*Required to upload anything"
+                              " to the server.",
                               font=font.Font(size=8),
                               fg='red')
     required_label.grid(column=0, row=6, sticky='W')
+    
+    required_label2 = tk.Label(root, text= "To upload any CPAP data, a " +
+                               "pressure must be entered AND a datafile must" +
+                               " be selected.",
+                              font=font.Font(size=12),
+                              fg='red')
+    required_label2.grid(column=2, row=8, sticky='W')
 
     breathing_rate = tk.Label(root, text="Breathing Rate (Breaths/min):")
     breathing_rate.grid(column=2, row=6, sticky='W')
@@ -201,7 +209,7 @@ def main_window():
         anything.
         """
         root.destroy()
-
+ 
     button_font = font.Font(size=12)
     exit_button = tk.Button(root, text="Exit App", font=button_font,
                             bg="red", command=exit_button_cmd)
@@ -327,7 +335,7 @@ def main_window():
     send_data_button = tk.Button(root, text="Send Data to Server",
                                  font=button_font, bg="green",
                                  command=send_data_cmd)
-    send_data_button.grid(column=2, row=8, columnspan=2)
+    send_data_button.grid(column=2, row=9, columnspan=2)
 
     blank_space = tk.Label(root, text="")
     blank_space.grid(column=2, row=9)
@@ -345,4 +353,3 @@ def main_window():
 
 if __name__ == "__main__":
     main_window()
-    print(get_base_64_string("sample_data\patient_01.jpg"))
