@@ -1,13 +1,12 @@
 pytest
 pytest-pycodestyle
 flask
-logging
 datetime
 requests
 matplotlib
 pandas
-logging
 scipy
 numpy
+logging
 pillow
 pymongo
