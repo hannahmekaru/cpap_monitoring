@@ -130,3 +130,13 @@ def test_resize_for_display(orig, max_s, expected):
     img = Image.new("RGB", orig, "red")
     out = mg.resize_for_display(img, max_size=max_s)
     assert out.size == expected
+
+
+
+@pytest.mark.parametrize("iso,expected", [
+    ("2025-04-18T09:15:30", "2025-04-18 09:15:30"),
+    ("not-a-date",            "—"),
+])
+def test_format_timestamp(iso, expected):
+    """Test format_timestamp with valid and invalid ISO strings."""
+    assert mg.format_timestamp(iso) == expected
