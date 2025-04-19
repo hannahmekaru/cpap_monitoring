@@ -38,3 +38,24 @@ def test_fetch_rooms(mock_get, status, json_data, should_raise):
             mg.fetch_rooms()
     else:
         assert mg.fetch_rooms() == json_data
+
+
+@pytest.mark.parametrize("status,payload,should_raise", [
+    (
+        200,
+        {"mrn": "A1", "name": "Test", "pressure": 10,
+         "breathing_rate": 12.5, "apnea_count": 1,
+         "timestamp": "2025-04-18T12:34:56"},
+        False
+    ),
+    (500, None, True),
+])
+@patch("monitoring_gui.requests.get")
+def test_fetch_latest_data(mock_get, status, payload, should_raise):
+    """Test fetch_latest_data for valid payload and server error."""
+    mock_get.return_value = DummyResponse(status, payload)
+    if should_raise:
+        with pytest.raises(mg.APIError):
+            mg.fetch_latest_data(7)
+    else:
+        assert mg.fetch_latest_data(7) == payload
