@@ -102,3 +102,19 @@ def test_download_flow_image(mock_get, status, should_raise):
         out = mg.download_flow_image(3, "latest")
         assert isinstance(out, Image.Image)
         assert out.size == (2, 2)
+
+
+
+@pytest.mark.parametrize("status,text,should_raise", [
+    (200, "Updated", False),
+    (400, "", True),
+])
+@patch("monitoring_gui.requests.post")
+def test_send_pressure_command(mock_post, status, text, should_raise):
+    """Test send_pressure_command for OK response and error."""
+    mock_post.return_value = DummyResponse(status, None, b"", text)
+    if should_raise:
+        with pytest.raises(mg.APIError):
+            mg.send_pressure_command(5, 20)
+    else:
+        assert mg.send_pressure_command(5, 20) == "Updated"
