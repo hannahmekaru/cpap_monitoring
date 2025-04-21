@@ -19,3 +19,13 @@ def connect_to_db():
 
 
 client, db, collection = connect_to_db()
+
+
+@app.route("/api/rooms", methods=["GET"])
+def list_rooms():
+    """
+    Return a JSON list of all distinct room numbers that have
+    been uploaded by patient-side clients.
+    """
+    rooms = collection.distinct("room_number")
+    return jsonify(rooms), 200
