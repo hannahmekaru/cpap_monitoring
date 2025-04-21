@@ -7,6 +7,6 @@ matplotlib
 pandas
 scipy
 numpy
-logging
 pillow
 pymongo
+logging

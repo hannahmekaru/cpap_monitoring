@@ -21,6 +21,11 @@ def connect_to_db():
 client, db, collection = connect_to_db()
 
 
+@app.route("/", methods=["GET"])
+def server_status():
+    return "Final project monitoring server is running!"
+
+
 @app.route("/api/rooms", methods=["GET"])
 def list_rooms():
     """
@@ -127,4 +132,4 @@ def get_flow_image(room: int, timestamp: str):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
+    app.run(host="0.0.0.0", port=5013)

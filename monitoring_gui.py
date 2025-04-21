@@ -7,7 +7,7 @@ from io import BytesIO
 from typing import List, Dict, Any, Optional
 
 
-SERVER_URL = "http://127.0.0.1:5000"
+SERVER_URL = "http://127.0.0.1:5001"
 POLL_INTERVAL_MS = 30_000  # milliseconds
 
 
