@@ -26,17 +26,19 @@ def client(monkeypatch):
             return None
 
     testing_data = TestingCollection()
-    monkeypatch.setattr(server, 'collection', testing_data)
+    monkeypatch.setattr(server, 'collection', testing_data, raising=False)
     return test_client, testing_data
 
 
 def test_list_rooms_empty_and_nonempty(client):
     test_client, coll = client
 
+    # no rooms, so empty list
     resp = test_client.get('/api/rooms')
     assert resp.status_code == 200
     assert resp.get_json() == []
 
+    # add some rooms (with a duplicate)
     coll.docs['a'] = {'room_number': 101}
     coll.docs['b'] = {'room_number': 102}
     coll.docs['c'] = {'room_number': 101}
@@ -111,7 +113,7 @@ def test_get_latest_patient(docs, room, status, expected, client):
 @pytest.mark.parametrize(
     "docs, room, expected",
     [
-        # no document, so empty list
+        # no document, so empty history list
         ({}, 3, []),
 
         # two timestamps present
@@ -133,3 +135,61 @@ def test_list_history_timestamps(docs, room, expected, client):
     resp = test_client.get(f'/api/rooms/{room}/patient/data')
     assert resp.status_code == 200
     assert resp.get_json() == expected
+
+
+@pytest.mark.parametrize(
+    "docs, room, ts, status, expected",
+    [
+        # missing room or no cpap_data, so no data
+        ({}, 4, 'latest', 404, {"error": "No data"}),
+        ({'r4': {'room_number': 4, 'cpap_data': []}}, 4, 'latest', 404, {"error": "No data"}),
+
+        # entry exists but missing flow_image, so image not found
+        ({
+            'r5': {
+                'room_number': 5,
+                'cpap_data': [
+                    {
+                        'timestamp_received': datetime(2025, 4, 21, 12, 0, 0)
+                    }
+                ]
+            }
+        }, 5, 'latest', 404, {"error": "Image not found"}),
+
+        # valid latest flow_image
+        ({
+            'r6': {
+                'room_number': 6,
+                'cpap_data': [
+                    {
+                        'flow_image': base64.b64encode(b'PNG_DATA').decode('ascii'),
+                        'timestamp_received': datetime(2025, 4, 21, 13, 0, 0)
+                    }
+                ]
+            }
+        }, 6, 'latest', 200, b'PNG_DATA'),
+
+        # invalid base64 data, so 500
+        ({
+            'r7': {
+                'room_number': 7,
+                'cpap_data': [
+                    {
+                        'flow_image': 'not-base64!',
+                        'timestamp_received': datetime(2025, 4, 21, 14, 0, 0)
+                    }
+                ]
+            }
+        }, 7, 'latest', 500, {"error": "Invalid image data"}),
+    ]
+)
+def test_get_flow_image(docs, room, ts, status, expected, client):
+    test_client, coll = client
+    coll.docs = docs
+
+    resp = test_client.get(f'/api/rooms/{room}/patient/data/{ts}')
+    assert resp.status_code == status
+    if status == 200:
+        assert resp.data == expected
+    else:
+        assert resp.get_json() == expected

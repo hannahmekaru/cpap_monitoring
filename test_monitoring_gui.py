@@ -83,8 +83,8 @@ def test_fetch_history_timestamps(mock_get, status, timestamps, should_raise):
 def test_download_flow_image(mock_get, status, should_raise):
     """
     Test download_flow_image:
-     - status 200 with valid PNG content → returns PIL.Image
-     - status >=400 → raises APIError
+     - status 200 with valid PNG content, so returns PIL.Image
+     - status >=400, so raises APIError
     """
     content = b""
     if status == 200:

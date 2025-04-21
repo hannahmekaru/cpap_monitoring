@@ -12,7 +12,8 @@ POLL_INTERVAL_MS = 30_000  # milliseconds
 
 
 class APIError(Exception):
-    """Raised when an API call fails with an unexpected status or connection error."""
+    """Raised when an API call fails with an unexpected
+    status or connection error."""
 
 
 def fetch_rooms() -> List[int]:
