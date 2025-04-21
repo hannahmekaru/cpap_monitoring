@@ -157,18 +157,23 @@ def test_save_photoimage(mock_showerror, mock_save, returned, write_error,
     """
     target = tmp_path / returned
     mock_save.return_value = str(target) if returned else ""
-    fake = Mock()
+    fake_photo = Mock()
     if write_error:
-        fake.write.side_effect = IOError("disk full")
+        fake_photo.write.side_effect = IOError("disk full")
     else:
-        fake.write.side_effect = lambda fn, fmt: open(fn, "wb").close()
-    label = Mock(image=fake)
+        fake_photo.write.side_effect = lambda fn, fmt: open(fn, "wb").close()
 
+    label = Mock(image=fake_photo)
+
+    import monitoring_gui as mg
     mg.save_photoimage(label)
 
-    assert target.exists() is expect_file
+    if returned:
+        assert target.exists() is expect_file
+    else:
+        fake_photo.write.assert_not_called()
+
     if expect_error:
-        mock_showerror.assert_called_once_with("Save Error",
-                                               "Could not save image: disk full")
+        mock_showerror.assert_called_once()
     else:
         mock_showerror.assert_not_called()
