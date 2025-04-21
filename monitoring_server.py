@@ -29,3 +29,39 @@ def list_rooms():
     """
     rooms = collection.distinct("room_number")
     return jsonify(rooms), 200
+
+
+@app.route("/api/rooms/<int:room>/patient/latest", methods=["GET"])
+def get_latest_patient(room: int):
+    """
+    Return the most recent CPAP data for the patient in the given room.
+    Fields: mrn, name, pressure, breathing_rate, apnea_count, timestamp.
+    """
+    doc = collection.find_one({"room_number": room})
+    if not doc:
+        return jsonify({"error": "Room not found"}), 404
+
+    # Get last CPAP measurement
+    cpap_list = doc.get("cpap_data") or []
+    if not isinstance(cpap_list, list):
+        cpap_list = [cpap_list]
+    if cpap_list:
+        last = cpap_list[-1]
+        timestamp = last.get("timestamp_received")
+        ts_iso = timestamp.isoformat() if isinstance(timestamp, datetime) else ""
+        breathing = last.get("breathing_rate")
+        apnea = last.get("apnea_events")  # convert to apnea_count
+    else:
+        ts_iso = ""
+        breathing = None
+        apnea = None
+
+    response = {
+        "mrn": doc.get("mrn"),
+        "name": doc.get("name"),
+        "pressure": doc.get("cpap_pressure"),
+        "breathing_rate": breathing,
+        "apnea_count": apnea,
+        "timestamp": ts_iso,
+    }
+    return jsonify(response), 200
