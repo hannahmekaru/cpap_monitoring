@@ -28,3 +28,19 @@ def client(monkeypatch):
     testing_data = TestingCollection()
     monkeypatch.setattr(server, 'collection', testing_data)
     return test_client, testing_data
+
+
+def test_list_rooms_empty_and_nonempty(client):
+    test_client, coll = client
+
+    resp = test_client.get('/api/rooms')
+    assert resp.status_code == 200
+    assert resp.get_json() == []
+
+    coll.docs['a'] = {'room_number': 101}
+    coll.docs['b'] = {'room_number': 102}
+    coll.docs['c'] = {'room_number': 101}
+
+    resp = test_client.get('/api/rooms')
+    assert resp.status_code == 200
+    assert sorted(resp.get_json()) == [101, 102]
