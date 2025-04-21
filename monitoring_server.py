@@ -124,3 +124,7 @@ def get_flow_image(room: int, timestamp: str):
         return jsonify({"error": "Invalid image data"}), 500
 
     return Response(img_data, mimetype="image/png")
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)
