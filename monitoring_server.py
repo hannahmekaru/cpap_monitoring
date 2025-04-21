@@ -65,3 +65,25 @@ def get_latest_patient(room: int):
         "timestamp": ts_iso,
     }
     return jsonify(response), 200
+
+
+@app.route("/api/rooms/<int:room>/patient/data", methods=["GET"])
+def list_history_timestamps(room: int):
+    """
+    Return a JSON list of ISO‐formatted timestamps for all CPAP data
+    records for the current patient in the given room.
+    """
+    doc = collection.find_one({"room_number": room})
+    if not doc:
+        return jsonify([]), 200
+
+    cpap_list = doc.get("cpap_data") or []
+    if not isinstance(cpap_list, list):
+        cpap_list = [cpap_list]
+
+    timestamps = []
+    for entry in cpap_list:
+        ts = entry.get("timestamp_received")
+        if isinstance(ts, datetime):
+            timestamps.append(ts.isoformat())
+    return jsonify(timestamps), 200
