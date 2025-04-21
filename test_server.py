@@ -106,3 +106,30 @@ def test_get_latest_patient(docs, room, status, expected, client):
     resp = test_client.get(f'/api/rooms/{room}/patient/latest')
     assert resp.status_code == status
     assert resp.get_json() == expected
+
+
+@pytest.mark.parametrize(
+    "docs, room, expected",
+    [
+        # no document, so empty list
+        ({}, 3, []),
+
+        # two timestamps present
+        ({
+            'r3': {
+                'room_number': 3,
+                'cpap_data': [
+                    {'timestamp_received': datetime(2025, 4, 21, 9, 0, 0)},
+                    {'timestamp_received': datetime(2025, 4, 21, 9, 5, 0)}
+                ]
+            }
+        }, 3, ['2025-04-21T09:00:00', '2025-04-21T09:05:00'])
+    ]
+)
+def test_list_history_timestamps(docs, room, expected, client):
+    test_client, coll = client
+    coll.docs = docs
+
+    resp = test_client.get(f'/api/rooms/{room}/patient/data')
+    assert resp.status_code == 200
+    assert resp.get_json() == expected
