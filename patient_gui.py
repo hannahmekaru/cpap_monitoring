@@ -350,27 +350,7 @@ def main_window():
                       columnspan=2, padx=20, pady=20)
     image_widget.image = tk_image
 
-    # def get_psi_from_monitoring():
-        
-    #     global last_polled_psi
-    #     while True:
-    #         room_num = room_entry.get().strip()
-    #         if room_num.isdigit():
-    #             response = requests.get(
-    #                 f"{server}/api/rooms/{room_num}/pressure", timeout=3)
-    #             response.raise_for_status()
-    #             server_pressure = response.json().get("pressure")
-    #             psi_result = check_pressure(server_pressure)
-    #             if (
-    #                 psi_result
-    #                 and server_pressure != last_polled_psi
-    #                 and server_pressure != int(psi_entry.get())
-    #             ):
-    #                 last_polled_psi = server_pressure
-    #                 psi_entry.delete(0, tk.END)
-    #                 psi_entry.insert(0, str(server_pressure))
-
-    #         time.sleep(30)
+    time.sleep(30)
 
     def get_psi_from_monitoring():
         """ This function retrieves the pressure from the
