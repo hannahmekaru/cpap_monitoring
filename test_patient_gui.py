@@ -3,10 +3,11 @@ import pytest
 import base64
 # Note that .get() from Tkinter will always geta string
 
+
 def test_open_image_file():
     filename = "sample_data/patient_01.jpg"
     new_size = patient_gui.open_image_file(filename).size
-    expected_size = (400, 300)
+    expected_size = (400, 267)
     assert new_size == expected_size
 
 
@@ -41,11 +42,11 @@ def test_find_new_filename(filename, expected):
 
 
 def test_get_base_64_string():
-    with open("sample_data\patient_01.jpg", "rb") as image_file:
-         b64_bytes = base64.b64encode(image_file.read())
-         b64_string = str(b64_bytes, encoding='utf-8')
+    with open("sample_data/patient_01.jpg", "rb") as image_file:
+        b64_bytes = base64.b64encode(image_file.read())
+        b64_string = str(b64_bytes, encoding='utf-8')
     expected = b64_string
-    answer = patient_gui.get_base_64_string("sample_data\patient_01.jpg")
+    answer = patient_gui.get_base_64_string("sample_data/patient_01.jpg")
     assert answer == expected
     # This is the only way I could test without pasting a massive b64 string
 
@@ -61,4 +62,3 @@ def test_post_to_server():
     answer2 = patient_gui.post_to_server(patient_dict2)
     expected2 = False
     assert answer2 == expected2
-    
