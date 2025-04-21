@@ -5,12 +5,11 @@ from io import BytesIO
 from PIL import Image
 from unittest.mock import patch, Mock
 import tempfile
-
 import monitoring_gui as mg
 
 
 class DummyResponse:
-    """Minimal stand‑in for requests.Response."""
+    """Minimal stand‑in for a requests.Response."""
     def __init__(self, status_code=200, json_data=None, content=b"", text=""):
         self.status_code = status_code
         self._json = json_data
@@ -31,7 +30,7 @@ class DummyResponse:
 ])
 @patch("monitoring_gui.requests.get")
 def test_fetch_rooms(mock_get, status, json_data, should_raise):
-    """Test fetch_rooms for success and HTTP error."""
+    """Test fetch_rooms for successful list or HTTP error."""
     mock_get.return_value = DummyResponse(status, json_data)
     if should_raise:
         with pytest.raises(mg.APIError):
@@ -52,7 +51,7 @@ def test_fetch_rooms(mock_get, status, json_data, should_raise):
 ])
 @patch("monitoring_gui.requests.get")
 def test_fetch_latest_data(mock_get, status, payload, should_raise):
-    """Test fetch_latest_data for valid payload and server error."""
+    """Test fetch_latest_data for valid JSON or server error."""
     mock_get.return_value = DummyResponse(status, payload)
     if should_raise:
         with pytest.raises(mg.APIError):
@@ -67,7 +66,7 @@ def test_fetch_latest_data(mock_get, status, payload, should_raise):
 ])
 @patch("monitoring_gui.requests.get")
 def test_fetch_history_timestamps(mock_get, status, timestamps, should_raise):
-    """Test fetch_history_timestamps for list retrieval and HTTP error."""
+    """Test fetch_history_timestamps returns list or raises on error."""
     mock_get.return_value = DummyResponse(status, timestamps)
     if should_raise:
         with pytest.raises(mg.APIError):
@@ -84,25 +83,22 @@ def test_fetch_history_timestamps(mock_get, status, timestamps, should_raise):
 def test_download_flow_image(mock_get, status, should_raise):
     """
     Test download_flow_image:
-    - status 200 with valid PNG content should return Image
-    - status >=400 should raise APIError
+     - status 200 with valid PNG content → returns PIL.Image
+     - status >=400 → raises APIError
     """
     content = b""
     if status == 200:
-        # build a tiny PNG in memory
-        img = Image.new("RGB", (2, 2), "blue")
         buf = BytesIO()
-        img.save(buf, format="PNG")
+        Image.new("RGB", (2,2), "green").save(buf, format="PNG")
         content = buf.getvalue()
     mock_get.return_value = DummyResponse(status, None, content)
     if should_raise:
         with pytest.raises(mg.APIError):
             mg.download_flow_image(3, "latest")
     else:
-        out = mg.download_flow_image(3, "latest")
-        assert isinstance(out, Image.Image)
-        assert out.size == (2, 2)
-
+        img = mg.download_flow_image(3, "latest")
+        assert isinstance(img, Image.Image)
+        assert img.size == (2, 2)
 
 
 @pytest.mark.parametrize("status,text,should_raise", [
@@ -111,7 +107,7 @@ def test_download_flow_image(mock_get, status, should_raise):
 ])
 @patch("monitoring_gui.requests.post")
 def test_send_pressure_command(mock_post, status, text, should_raise):
-    """Test send_pressure_command for OK response and error."""
+    """Test send_pressure_command returns text or raises on error."""
     mock_post.return_value = DummyResponse(status, None, b"", text)
     if should_raise:
         with pytest.raises(mg.APIError):
@@ -120,17 +116,16 @@ def test_send_pressure_command(mock_post, status, text, should_raise):
         assert mg.send_pressure_command(5, 20) == "Updated"
 
 
-@pytest.mark.parametrize("orig,max_s,expected", [
+@pytest.mark.parametrize("orig_size,max_s,expected", [
     ((400, 200), 100, (100, 50)),
     ((50, 300), 150, (25, 150)),
-    ((10, 10),   50,  (50, 50)),
+    ((10, 10),   50, (50, 50)),
 ])
-def test_resize_for_display(orig, max_s, expected):
-    """Test resize_for_display preserves aspect ratio correctly."""
-    img = Image.new("RGB", orig, "red")
+def test_resize_for_display(orig_size, max_s, expected):
+    """Test resize_for_display maintains aspect ratio."""
+    img = Image.new("RGB", orig_size, "red")
     out = mg.resize_for_display(img, max_size=max_s)
     assert out.size == expected
-
 
 
 @pytest.mark.parametrize("iso,expected", [
@@ -138,26 +133,42 @@ def test_resize_for_display(orig, max_s, expected):
     ("not-a-date",            "—"),
 ])
 def test_format_timestamp(iso, expected):
-    """Test format_timestamp with valid and invalid ISO strings."""
+    """Test format_timestamp returns formatted string or '—'."""
     assert mg.format_timestamp(iso) == expected
 
 
-@pytest.mark.parametrize("returned,should_exist", [
-    ("saved.png", True),
-    ("", False),
-])
+@pytest.mark.parametrize(
+    "returned,write_error,expect_file,expect_error",
+    [
+        ("out.png", False, True, False),
+        ("err.png", True, False, True),
+        ("", False, False, False),
+    ]
+)
 @patch("monitoring_gui.filedialog.asksaveasfilename")
-def test_save_photoimage(mock_save, returned, should_exist, tmp_path):
+@patch("monitoring_gui.messagebox.showerror")
+def test_save_photoimage(mock_showerror, mock_save, returned, write_error,
+                         expect_file, expect_error, tmp_path):
     """
     Test save_photoimage:
-    - when asksaveasfilename returns a path, a file should be created
-    - when it returns '', no file and no error
+     - when asksaveasfilename returns a path and write succeeds -> file created, no error
+     - when asksaveasfilename returns a path and write raises -> error dialog
+     - when asksaveasfilename returns '' -> no action
     """
     target = tmp_path / returned
-    mock_save.return_value = str(target)
-    class FakePhoto:
-        def write(self, fn, fmt):
-            open(fn, "wb").close()
-    label = Mock(image=FakePhoto())
+    mock_save.return_value = str(target) if returned else ""
+    fake = Mock()
+    if write_error:
+        fake.write.side_effect = IOError("disk full")
+    else:
+        fake.write.side_effect = lambda fn, fmt: open(fn, "wb").close()
+    label = Mock(image=fake)
+
     mg.save_photoimage(label)
-    assert target.exists() is should_exist
+
+    assert target.exists() is expect_file
+    if expect_error:
+        mock_showerror.assert_called_once_with("Save Error",
+                                               "Could not save image: disk full")
+    else:
+        mock_showerror.assert_not_called()
