@@ -426,7 +426,7 @@ def plot_flow_data(flow_data):
     ax.plot(times, flows_lps)
     ax.set_xlabel("Time (s)")
     ax.set_ylabel("Volumetric Flow (L/s)")
-    ax.set_title("Volumetric Flow vs. Time")
+    ax.set_title("Time vs. Volumetric Flow")
     return fig
 
 

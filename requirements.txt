@@ -2,11 +2,14 @@ pytest
 pytest-pycodestyle
 flask
 datetime
-requests
 matplotlib
 pandas
 scipy
 numpy
-logging
 pillow
-pymongo
+Flask>=2.0
+pymongo>=3.12
+requests>=2.25
+Pillow>=8.0
+pytest-cov>=2.10
+logging

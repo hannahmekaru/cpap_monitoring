@@ -5,6 +5,7 @@ from PIL import Image, ImageTk
 from datetime import datetime
 from io import BytesIO
 from typing import List, Dict, Any, Optional
+import os
 
 
 SERVER_URL = "http://127.0.0.1:5000"
@@ -12,7 +13,8 @@ POLL_INTERVAL_MS = 30_000  # milliseconds
 
 
 class APIError(Exception):
-    """Raised when an API call fails with an unexpected status or connection error."""
+    """Raised when an API call fails with an unexpected
+    status or connection error."""
 
 
 def fetch_rooms() -> List[int]:
@@ -80,17 +82,27 @@ def resize_for_display(img: Image.Image, max_size: int = 300) -> Image.Image:
 
 
 def save_photoimage(label: tk.Label) -> None:
-    """Save the PhotoImage from a Label to a PNG file via a save dialog."""
+    """
+    Open a save dialog and write out a PhotoImage from a Label widget.
+
+    Args:
+        label (tk.Label): The Label holding the image to save.
+    """
     filename = filedialog.asksaveasfilename(
         defaultextension=".png",
         filetypes=[("PNG Image", "*.png")]
     )
+
     if not filename:
         return
+
+    photo = getattr(label, "image", None)
+    if photo is None:
+        return
+
     try:
-        photo = label.image  # type: ignore
-        photo.write(filename, format="png")
-   
+
+        photo.write(filename, "png")
     except Exception as e:
         messagebox.showerror("Save Error", f"Could not save image: {e}")
 
