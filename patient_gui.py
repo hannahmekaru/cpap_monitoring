@@ -350,38 +350,71 @@ def main_window():
                       columnspan=2, padx=20, pady=20)
     image_widget.image = tk_image
 
+    # def get_psi_from_monitoring():
+        
+    #     global last_polled_psi
+    #     while True:
+    #         room_num = room_entry.get().strip()
+    #         if room_num.isdigit():
+    #             response = requests.get(
+    #                 f"{server}/api/rooms/{room_num}/pressure", timeout=3)
+    #             response.raise_for_status()
+    #             server_pressure = response.json().get("pressure")
+    #             psi_result = check_pressure(server_pressure)
+    #             if (
+    #                 psi_result
+    #                 and server_pressure != last_polled_psi
+    #                 and server_pressure != int(psi_entry.get())
+    #             ):
+    #                 last_polled_psi = server_pressure
+    #                 psi_entry.delete(0, tk.END)
+    #                 psi_entry.insert(0, str(server_pressure))
+
+    #         time.sleep(30)
+
     def get_psi_from_monitoring():
         """ This function retrieves the pressure from the
         monitoring station and updates the CPAP Pressure value.
-
+    
         This function is called every 30 seconds and looks to see if the
         monitoring station has commanded a new CPAP pressure. If so, it will
         change the value of the CPAP pressure entry box in the Patient GUI.
-
+    
         This function does not have any parameters and does not return
         anything, but it will update the CPAP pressure entry box on the GUI
         based on the results of a GET request.
         """
         global last_polled_psi
+    
         while True:
-            room_num = room_entry.get().strip()
-            if room_num.isdigit():
-                response = requests.get(
-                    f"{server}/api/rooms/{room_num}/pressure", timeout=3)
-                response.raise_for_status()
-                server_pressure = response.json().get("pressure")
-                psi_result = check_pressure(server_pressure)
-                if (
-                    psi_result
-                    and server_pressure != last_polled_psi
-                    and server_pressure != int(psi_entry.get())
-                ):
-                    last_polled_psi = server_pressure
-                    psi_entry.delete(0, tk.END)
-                    psi_entry.insert(0, str(server_pressure))
+            room_txt = room_entry.get().strip()
+            if room_txt.isdigit():
+                try:
+                    r = requests.get(f"{server}/api/rooms/{room_txt}/pressure",
+                                     timeout=3)
+                    r.raise_for_status()
+                    server_pressure = r.json().get("pressure")
+
+                    if server_pressure is None:
+                        raise ValueError("No pressure value returned")
+
+                    if not check_pressure(str(server_pressure)):
+                        raise ValueError("Server sent out‑of‑range pressure")
+
+                    try:
+                        current_gui = int(psi_entry.get())
+                    except ValueError:
+                        current_gui = 0
+
+                    if server_pressure not in (last_polled_psi, current_gui):
+                        last_polled_psi = server_pressure
+                        psi_entry.delete(0, tk.END)
+                        psi_entry.insert(0, str(server_pressure))
+
+                except Exception as exc:
+                    print("No new pressure from monitoring station found:", exc)
 
             time.sleep(30)
-
     threading.Thread(target=get_psi_from_monitoring, daemon=True).start()
 
     root.mainloop()
