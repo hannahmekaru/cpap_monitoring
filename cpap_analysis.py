@@ -309,7 +309,8 @@ def calculate_breath_rate(duration, breaths):
         per minute (BPM). Returns 0.0 if the duration is zero.
     """
     if duration > 0:
-        return (breaths / duration) * 60
+        bpm = breaths / duration * 60
+        return round(bpm, 2)
     return 0.0
 
 
@@ -425,11 +426,11 @@ def plot_flow_data(flow_data):
     ax.plot(times, flows_lps)
     ax.set_xlabel("Time (s)")
     ax.set_ylabel("Volumetric Flow (L/s)")
-    ax.set_title("Time vs. Volumetric Flow")
+    ax.set_title("Volumetric Flow vs. Time")
     return fig
 
 
-def main():
+def main(input_filename):
     """Processes CPAP data and generates output metrics.
 
     This function executes the full CPAP analysis pipeline, which includes:
@@ -447,7 +448,6 @@ def main():
     Returns:
         dict: A dictionary containing the computed CPAP metrics.
     """
-    input_filename = "sample_data/patient_01.txt"
     raw_adc_data = read_pressure_data(input_filename)
 
     pressure_data = adc_to_pressure_conversion(raw_adc_data)
@@ -455,16 +455,11 @@ def main():
     flow_data = calculate_flow_data(pressure_data)
 
     metrics = calculate_metrics(flow_data, (10, 10))
-
-    write_metrics(input_filename, metrics)
-
+    breathing_rate = metrics["breath_rate_bpm"]
+    apnea_count = metrics["apnea_count"]
     fig = plot_flow_data(flow_data)
-    fig.savefig("flow_plot_pt_8.png")
-
-    print("Metrics calculated, written\
-          to JSON, and plot saved to flow_plot.png.")
-
-    return metrics
+    fig.savefig(input_filename[:-4] + ".jpg")
+    return breathing_rate, apnea_count
 
 
 if __name__ == "__main__":
