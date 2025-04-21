@@ -44,3 +44,65 @@ def test_list_rooms_empty_and_nonempty(client):
     resp = test_client.get('/api/rooms')
     assert resp.status_code == 200
     assert sorted(resp.get_json()) == [101, 102]
+
+
+@pytest.mark.parametrize(
+    "docs, room, status, expected",
+    [
+        # room not found
+        ({}, 999, 404, {"error": "Room not found"}),
+
+        # cpap_data as list
+        ({
+            'r1': {
+                'room_number': 1,
+                'mrn': 'M123',
+                'name': 'Alice',
+                'cpap_pressure': 10,
+                'cpap_data': [
+                    {
+                        'timestamp_received': datetime(2025, 4, 21, 10, 0, 0),
+                        'breathing_rate': 15,
+                        'apnea_events': 2
+                    }
+                ]
+            }
+        }, 1, 200, {
+            "mrn": "M123",
+            "name": "Alice",
+            "pressure": 10,
+            "breathing_rate": 15,
+            "apnea_count": 2,
+            "timestamp": "2025-04-21T10:00:00"
+        }),
+
+        # cpap_data as single dict
+        ({
+            'r2': {
+                'room_number': 2,
+                'mrn': 'M456',
+                'name': 'Bob',
+                'cpap_pressure': 12,
+                'cpap_data': {
+                    'timestamp_received': datetime(2025, 4, 21, 11, 0, 0),
+                    'breathing_rate': 8,
+                    'apnea_events': 0
+                }
+            }
+        }, 2, 200, {
+            "mrn": "M456",
+            "name": "Bob",
+            "pressure": 12,
+            "breathing_rate": 8,
+            "apnea_count": 0,
+            "timestamp": "2025-04-21T11:00:00"
+        }),
+    ]
+)
+def test_get_latest_patient(docs, room, status, expected, client):
+    test_client, coll = client
+    coll.docs = docs
+
+    resp = test_client.get(f'/api/rooms/{room}/patient/latest')
+    assert resp.status_code == status
+    assert resp.get_json() == expected
