@@ -124,6 +124,7 @@ class MonitoringStationGUI:
         master.title("Sleep Lab Monitoring Station")
         self.font = font.Font(size=14)
 
+        self._last_timestamp: Optional[str] = None
         self.current_room: Optional[int] = None
 
         # Create a blank placeholder image
@@ -138,7 +139,7 @@ class MonitoringStationGUI:
         self._build_save_buttons()
         self._build_pressure_command()
 
-        # Begin polling for updates
+        # Begin polling for new data every POLL_INTERVAL_MS
         self.master.after(1_000, self._poll)
 
     def _build_room_selector(self) -> None:
@@ -286,9 +287,19 @@ class MonitoringStationGUI:
             self._refresh()
 
     def _poll(self) -> None:
-        """Periodic refresh every POLL_INTERVAL_MS."""
+        """Called every POLL_INTERVAL_MS to check for new data.
+        Only triggers a full refresh if the timestamp has changed.
+        """
         if self.current_room is not None:
-            self._refresh()
+            try:
+                data = fetch_latest_data(self.current_room)
+            except APIError:
+                pass
+            else:
+                ts = data.get("timestamp", "")
+                if ts and ts != self._last_timestamp:
+                    self._last_timestamp = ts
+                    self._refresh()
         self.master.after(POLL_INTERVAL_MS, self._poll)
 
     def _refresh(self) -> None:
