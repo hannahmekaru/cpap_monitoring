@@ -87,3 +87,40 @@ def list_history_timestamps(room: int):
         if isinstance(ts, datetime):
             timestamps.append(ts.isoformat())
     return jsonify(timestamps), 200
+
+
+@app.route("/api/rooms/<int:room>/patient/data/<timestamp>", methods=["GET"])
+def get_flow_image(room: int, timestamp: str):
+    """
+    Return the PNG flow image for a given room and timestamp.
+    If timestamp == "latest", return the most recent image.
+    """
+    doc = collection.find_one({"room_number": room})
+    if not doc or not doc.get("cpap_data"):
+        return jsonify({"error": "No data"}), 404
+
+    cpap_list = doc["cpap_data"]
+    if not isinstance(cpap_list, list):
+        cpap_list = [cpap_list]
+
+    # select entry
+    if timestamp == "latest":
+        entry = cpap_list[-1]
+    else:
+        entry = next(
+            (e for e in cpap_list
+             if isinstance(e.get("timestamp_received"), datetime)
+             and e["timestamp_received"].isoformat() == timestamp),
+            None
+        )
+    if not entry or not entry.get("flow_image"):
+        return jsonify({"error": "Image not found"}), 404
+
+    # flow_image stored as base64 string
+    b64 = entry["flow_image"]
+    try:
+        img_data = base64.b64decode(b64)
+    except Exception:
+        return jsonify({"error": "Invalid image data"}), 500
+
+    return Response(img_data, mimetype="image/png")
