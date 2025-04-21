@@ -8,7 +8,7 @@ import tempfile
 import monitoring_gui as mg
 
 
-class DummyResponse:
+class FillerResponse:
     """Minimal stand‑in for a requests.Response."""
     def __init__(self, status_code=200, json_data=None, content=b"", text=""):
         self.status_code = status_code
@@ -31,7 +31,7 @@ class DummyResponse:
 @patch("monitoring_gui.requests.get")
 def test_fetch_rooms(mock_get, status, json_data, should_raise):
     """Test fetch_rooms for successful list or HTTP error."""
-    mock_get.return_value = DummyResponse(status, json_data)
+    mock_get.return_value = FillerResponse(status, json_data)
     if should_raise:
         with pytest.raises(mg.APIError):
             mg.fetch_rooms()
@@ -52,7 +52,7 @@ def test_fetch_rooms(mock_get, status, json_data, should_raise):
 @patch("monitoring_gui.requests.get")
 def test_fetch_latest_data(mock_get, status, payload, should_raise):
     """Test fetch_latest_data for valid JSON or server error."""
-    mock_get.return_value = DummyResponse(status, payload)
+    mock_get.return_value = FillerResponse(status, payload)
     if should_raise:
         with pytest.raises(mg.APIError):
             mg.fetch_latest_data(7)
@@ -67,7 +67,7 @@ def test_fetch_latest_data(mock_get, status, payload, should_raise):
 @patch("monitoring_gui.requests.get")
 def test_fetch_history_timestamps(mock_get, status, timestamps, should_raise):
     """Test fetch_history_timestamps returns list or raises on error."""
-    mock_get.return_value = DummyResponse(status, timestamps)
+    mock_get.return_value = FillerResponse(status, timestamps)
     if should_raise:
         with pytest.raises(mg.APIError):
             mg.fetch_history_timestamps(9)
@@ -91,7 +91,7 @@ def test_download_flow_image(mock_get, status, should_raise):
         buf = BytesIO()
         Image.new("RGB", (2,2), "green").save(buf, format="PNG")
         content = buf.getvalue()
-    mock_get.return_value = DummyResponse(status, None, content)
+    mock_get.return_value = FillerResponse(status, None, content)
     if should_raise:
         with pytest.raises(mg.APIError):
             mg.download_flow_image(3, "latest")
@@ -108,7 +108,7 @@ def test_download_flow_image(mock_get, status, should_raise):
 @patch("monitoring_gui.requests.post")
 def test_send_pressure_command(mock_post, status, text, should_raise):
     """Test send_pressure_command returns text or raises on error."""
-    mock_post.return_value = DummyResponse(status, None, b"", text)
+    mock_post.return_value = FillerResponse(status, None, b"", text)
     if should_raise:
         with pytest.raises(mg.APIError):
             mg.send_pressure_command(5, 20)

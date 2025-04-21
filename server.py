@@ -96,6 +96,7 @@ def server_status():
     return "Final project server is running!"
 
 
+# DIVIDER - Kimi's routes - associated with monitoring station
 @app.route("/api/rooms", methods=["GET"])
 def list_rooms():
     """Return a JSON list of all distinct room numbers."""
