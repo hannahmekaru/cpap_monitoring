@@ -357,17 +357,17 @@ def main_window():
     def get_psi_from_monitoring():
         """ This function retrieves the pressure from the
         monitoring station and updates the CPAP Pressure value.
-    
+
         This function is called every 30 seconds and looks to see if the
         monitoring station has commanded a new CPAP pressure. If so, it will
         change the value of the CPAP pressure entry box in the Patient GUI.
-    
+
         This function does not have any parameters and does not return
         anything, but it will update the CPAP pressure entry box on the GUI
         based on the results of a GET request.
         """
         global last_polled_psi
-    
+
         while True:
             room_txt = room_entry.get().strip()
             if room_txt.isdigit():

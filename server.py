@@ -27,7 +27,7 @@ client, db, collection = connect_to_db()
 def upload_data():
     """ This route enables the patient GUI to post patient CPAP data
     to the external database.
-    
+
     When a user clicks the 'Upload Data to Server Button' with valid data on
     the patient GUI (note validation is done in the patient GUI, not here),
     the patient GUI makes a POST request to this route which adds the data
@@ -36,7 +36,7 @@ def upload_data():
     data is appended to existing CPAP data (if available). If there are
     duplicates of the same CPAP data, then this function does not add the
     duplicate CPAP data to the external database.
-    
+
     :returns json, status code: Specifies if there is an error or if
     data was successfully uploaded to the database.
     """
@@ -46,12 +46,12 @@ def upload_data():
 
     mrn = data["mrn"]
     room = data["room_number"]
-    
+
     validate = patient_gui.check_mrn_room(mrn, room)
     if validate is not True:
         return jsonify({"error": "MRN and Room Number must both exist and be"
                         " integers."})
-    
+
     ident = {"mrn": mrn, "room_number": room}
     patient = collection.find_one(ident)
 
@@ -69,7 +69,7 @@ def upload_data():
             doc["name"] = new_name
         if new_pressure is not None:
             if patient_gui.check_pressure(new_pressure) is not True:
-                return jsonify({"error" : "CPAP Pressure must be an integer" +
+                return jsonify({"error": "CPAP Pressure must be an integer" +
                                " between 4 and 25, inclusive"})
             doc["cpap_pressure"] = new_pressure
         if new_cpap:
@@ -120,16 +120,15 @@ def upload_data():
     return jsonify({"status": "duplicate_skipped"}), 200
 
 
-
 @app.route("/", methods=["GET"])
 def server_status():
     """ This function tells a user if the server is running.
-    
+
     When a user starts up the program, this function will indicate
     whether the server is actually running.
-    
+
     :returns str: Tells the user if the final project server is running
-    
+
     """
     return "Final project server is running!"
 

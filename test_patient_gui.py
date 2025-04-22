@@ -18,6 +18,7 @@ def test_open_image_file():
     expected_size = (round(width*scale_factor), round(height*scale_factor))
     assert new_size == expected_size
 
+
 # Note that .get() from Tkinter will always get a string
 @pytest.mark.parametrize("in_data, expected", [
     (["14", "25"], True),
