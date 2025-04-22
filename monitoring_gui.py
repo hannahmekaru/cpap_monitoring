@@ -9,7 +9,7 @@ import os
 
 
 SERVER_URL = "http://127.0.0.1:5000"
-POLL_INTERVAL_MS = 30_000  # milliseconds
+POLL_INTERVAL_MS = 5_000  # in milliseconds
 
 
 class APIError(Exception):
@@ -25,6 +25,16 @@ def fetch_rooms() -> List[int]:
         return r.json()
     except requests.RequestException as e:
         raise APIError(f"Could not fetch rooms: {e}")
+
+
+def fetch_pressure(room: int) -> Optional[int]:
+    """Fetch the latest commanded CPAP pressure for a given room."""
+    try:
+        r = requests.get(f"{SERVER_URL}/api/rooms/{room}/pressure")
+        r.raise_for_status()
+        return r.json().get("pressure")
+    except requests.RequestException as e:
+        raise APIError(f"Could not fetch pressure for room {room}: {e}")
 
 
 def fetch_latest_data(room: int) -> Dict[str, Any]:
@@ -116,6 +126,18 @@ def format_timestamp(iso: str) -> str:
         return "—"
 
 
+def main_window():
+    """This function prompts the GUI for the Monitoring Station."""
+    root = tk.Tk()
+    root.title("Sleep Lab Monitoring Station")
+
+    default_font = font.Font(family="Helvetica", size=14)
+    root.option_add("*Font", default_font)
+
+    MonitoringStationGUI(root)
+    root.mainloop()
+
+
 class MonitoringStationGUI:
     """Tkinter GUI for the Sleep Lab Monitoring Station."""
 
@@ -125,12 +147,11 @@ class MonitoringStationGUI:
         self.font = font.Font(size=14)
 
         self.current_room: Optional[int] = None
+        self._last_timestamp: Optional[str] = None
 
-        # Create a blank placeholder image
         blank = Image.new("RGB", (1, 1), "white")
         self.blank_photo = ImageTk.PhotoImage(resize_for_display(blank))
 
-        # Build UI
         self._build_room_selector()
         self._build_info_frame()
         self._build_image_frame()
@@ -138,16 +159,26 @@ class MonitoringStationGUI:
         self._build_save_buttons()
         self._build_pressure_command()
 
-        # Begin polling for updates
+        tk.Button(
+            self.master,
+            text="Exit App",
+            font=self.font,
+            bg="red",
+            command=self.master.destroy
+        ).grid(column=0, row=5, sticky=tk.W, padx=5, pady=5)
+
         self.master.after(1_000, self._poll)
 
+
     def _build_room_selector(self) -> None:
-        tk.Label(self.master, text="Room:", font=self.font)\
-            .grid(column=0, row=0, sticky=tk.E, padx=5, pady=5)
+        tk.Label(self.master, text="Room:", font=self.font).grid(column=0, row=0, sticky=tk.E, padx=5, pady=5)
         self.room_var = tk.StringVar()
         self.room_combo = ttk.Combobox(
-            self.master, textvariable=self.room_var,
-            state="readonly", font=self.font, width=10
+            self.master,
+            textvariable=self.room_var,
+            state="readonly",
+            font=self.font,
+            width=10
         )
         try:
             rooms = fetch_rooms()
@@ -155,7 +186,7 @@ class MonitoringStationGUI:
             messagebox.showerror("Error", str(e))
             rooms = []
         self.room_combo['values'] = rooms
-        self.room_combo.bind("<<ComboboxSelected>>", lambda _: self._on_room_change())
+        self.room_combo.bind("<<ComboboxSelected>>", self._on_room_change)
         self.room_combo.grid(column=1, row=0, sticky=tk.W, padx=5, pady=5)
 
     def _build_info_frame(self) -> None:
@@ -209,15 +240,11 @@ class MonitoringStationGUI:
 
 
     def _build_pressure_command(self) -> None:
-        """Entry + button to send a new CPAP pressure command."""
-        tk.Label(
-            self.master, text="New Pressure:", font=self.font
-        ).grid(column=0, row=4, sticky=tk.E, padx=5, pady=5)
+        tk.Label(self.master, text="New Pressure:", font=self.font)\
+            .grid(column=0, row=4, sticky=tk.E, padx=5, pady=5)
 
-        # Use a StringVar so we can validate text before converting to int
         self.new_pressure_var = tk.StringVar()
 
-        # Register our validation callback
         vcmd = (self.master.register(self._validate_pressure), "%P")
 
         entry = tk.Entry(
@@ -230,7 +257,13 @@ class MonitoringStationGUI:
         )
         entry.grid(column=1, row=4, sticky=tk.W, padx=5)
 
-        # Create the Send button disabled by default
+        instruction = tk.Label(
+            self.master,
+            text="^ New Pressure must be an integer between 4 and 25, inclusive",
+            font=font.Font(size=10)
+        )
+        instruction.grid(column=1, row=5, sticky=tk.W, padx=3)
+
         self.send_btn = tk.Button(
             self.master, text="Send", font=self.font,
             command=self._on_send_pressure,
@@ -238,86 +271,84 @@ class MonitoringStationGUI:
         )
         self.send_btn.grid(column=2, row=4, sticky=tk.W, padx=5)
 
-        # Whenever the text changes, re‑evaluate whether Send should be enabled
         self.new_pressure_var.trace_add("write", lambda *args: self._toggle_send_state())
 
 
-    def _validate_pressure(self, proposed: str) -> bool:
+    def _on_room_change(self, event=None) -> None:
         """
-        Called on each keypress. Allows only:
-         • empty string (so user can backspace)
-         • digits that parse to int between 4 and 25
+        Called whenever the user picks a new room.  Clears all displayed
+        patient info (text + images + history + pressure entry) and then
+        loads the new room’s data.
         """
-        if proposed == "":
-            return True
-        if not proposed.isdigit():
-            return False
-        val = int(proposed)
-        return 4 <= val <= 25
-
-    def _toggle_send_state(self) -> None:
-        """
-        After any change to new_pressure_var, enable Send only if
-        it currently holds an integer 4–25.
-        """
-        text = self.new_pressure_var.get()
-        if text.isdigit() and 4 <= int(text) <= 25:
-            self.send_btn.config(state=tk.NORMAL)
-        else:
-            self.send_btn.config(state=tk.DISABLED)
-
-    def _on_room_change(self) -> None:
-        """Clear previous data and load new room’s data."""
-        # reset displays
         for var in self.info_vars.values():
             var.set("—")
+
         self.latest_lbl.config(image=self.blank_photo)
         self.latest_lbl.image = self.blank_photo
         self.history_lbl.config(image=self.blank_photo)
         self.history_lbl.image = self.blank_photo
+
         self.history_combo['values'] = []
         self.history_var.set("")
-        # set new room and refresh
+
+        self.new_pressure_var.set("")
+
         try:
             self.current_room = int(self.room_var.get())
         except ValueError:
             self.current_room = None
+
+        self._last_timestamp = None
+
         if self.current_room is not None:
             self._refresh()
+
 
     def _poll(self) -> None:
-        """Periodic refresh every POLL_INTERVAL_MS."""
-        if self.current_room is not None:
-            self._refresh()
-        self.master.after(POLL_INTERVAL_MS, self._poll)
+            """
+            Called every POLL_INTERVAL_MS to refresh room list
+            and always refresh the display for the current room.
+            """
+            try:
+                rooms = fetch_rooms()
+                if list(self.room_combo['values']) != rooms:
+                    self.room_combo['values'] = rooms
+            except APIError:
+                pass
+
+            if self.current_room is not None:
+                self._refresh()
+
+            self.master.after(POLL_INTERVAL_MS, self._poll)
+
 
     def _refresh(self) -> None:
-        """Fetch and display latest data, image, and update history list."""
         room = self.current_room
         if room is None:
             return
+
         try:
             data = fetch_latest_data(room)
         except APIError as e:
             messagebox.showerror("Error", str(e))
             return
 
-        # update text fields
+        ts = data.get("timestamp", "")
+        self._last_timestamp = ts
+
         self.info_vars["MRN:"].set(data.get("mrn", "—"))
         self.info_vars["Name:"].set(data.get("name", "—"))
+        # always update pressure from whatever was last uploaded
         self.info_vars["Pressure:"].set(data.get("pressure", "—"))
         self.info_vars["Breathing Rate:"].set(data.get("breathing_rate", "—"))
 
-        apnea = data.get("apnea_count", 0)
+        apnea = data.get("apnea_count", 0) or 0
         self.info_vars["Apnea Count:"].set(str(apnea))
         color = "red" if apnea >= 2 else "black"
-        # locate the Apnea label widget and set fg
-        # it’s the second widget in the row 4 of info_frame
         self.master.nametowidget(f".!frame.!label{5}").config(fg=color)
 
-        self.info_vars["Timestamp:"].set(format_timestamp(data.get("timestamp", "")))
+        self.info_vars["Timestamp:"].set(format_timestamp(ts))
 
-        # latest image
         try:
             img = download_flow_image(room, "latest")
             photo = ImageTk.PhotoImage(resize_for_display(img))
@@ -326,12 +357,12 @@ class MonitoringStationGUI:
         except APIError:
             pass
 
-        # history timestamps
         try:
             stamps = fetch_history_timestamps(room)
         except APIError:
             stamps = []
         self.history_combo['values'] = stamps
+
 
     def _load_history_image(self) -> None:
         """Fetch and show the user-selected historical flow image."""
@@ -347,22 +378,74 @@ class MonitoringStationGUI:
         except APIError as e:
             messagebox.showerror("Error", str(e))
 
-    def _on_send_pressure(self) -> None:
-        """Send the validated CPAP pressure command to the server."""
+
+    def _validate_pressure(self, proposed):
+        """ This function checks each keypress in the pressure entry.
+
+        It allows an empty string (so the user can backspace) or any sequence
+        of digits. Range validation (4–25) is performed when the Send button
+        is clicked.
+
+        :param proposed: The proposed text in the pressure entry.
+        :returns: True if the proposed text is empty or consists only of digits.
+        """
+        return proposed == "" or proposed.isdigit()
+
+
+    def _toggle_send_state(self):
+        """ This function enables or disables the Send button.
+
+        After any change to the pressure entry, this function checks whether
+        the entry is a digit between 4 and 25. If so, the Send button is
+        enabled; otherwise it is disabled.
+        """
+        txt = self.new_pressure_var.get()
+        if txt.isdigit():
+            val = int(txt)
+            if 4 <= val <= 25:
+                self.send_btn.config(state=tk.NORMAL)
+                return
+        self.send_btn.config(state=tk.DISABLED)
+
+
+    def _on_send_pressure(self):
+        """ This function sends the validated pressure command to the server.
+        It reads the selected room and the pressure entry, validates that the
+        pressure is an integer between 4 and 25, posts it to the server, and
+        upon success updates the displayed pressure, clears the entry, and
+        shows a confirmation dialog. Errors produce an error dialog.
+        """
         room = self.current_room
         if room is None:
             return
 
-        # At this point, new_pressure_var is guaranteed 4–25
-        p = int(self.new_pressure_var.get())
+        txt = self.new_pressure_var.get().strip()
+        if not txt.isdigit():
+            messagebox.showerror("Invalid Input", "Pressure must be an integer.")
+            return
+
+        p = int(txt)
+        if p < 4 or p > 25:
+            messagebox.showerror("Invalid Range", "Pressure must be between 4 and 25.")
+            return
+
         try:
-            resp_text = send_pressure_command(room, p)
-            messagebox.showinfo("Success", resp_text)
+            send_pressure_command(room, p)
         except APIError as e:
-            messagebox.showerror("Error", str(e))
+            messagebox.showerror("Server Error", str(e))
+            return
+
+        self._last_pressure = p
+        self.info_vars["Pressure:"].set(str(p))
+
+        messagebox.showinfo(
+            "Pressure Uploaded",
+            f"This new pressure value of {p} has been uploaded to the server!\n"
+            "It can now be retrieved by the patient-side GUI."
+        )
+
+        self.new_pressure_var.set("")   
 
 
 if __name__ == "__main__":
-    root = tk.Tk()
-    MonitoringStationGUI(root)
-    root.mainloop()
+    main_window()
