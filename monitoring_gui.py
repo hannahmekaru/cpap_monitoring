@@ -9,7 +9,7 @@ import os
 
 
 SERVER_URL = "http://127.0.0.1:5000"
-POLL_INTERVAL_MS = 1_000  # milliseconds
+POLL_INTERVAL_MS = 5_000  # in milliseconds
 
 
 class APIError(Exception):
@@ -153,12 +153,14 @@ class MonitoringStationGUI:
 
 
     def _build_room_selector(self) -> None:
-        tk.Label(self.master, text="Room:", font=self.font)\
-            .grid(column=0, row=0, sticky=tk.E, padx=5, pady=5)
+        tk.Label(self.master, text="Room:", font=self.font).grid(column=0, row=0, sticky=tk.E, padx=5, pady=5)
         self.room_var = tk.StringVar()
         self.room_combo = ttk.Combobox(
-            self.master, textvariable=self.room_var,
-            state="readonly", font=self.font, width=10
+            self.master,
+            textvariable=self.room_var,
+            state="readonly",
+            font=self.font,
+            width=10
         )
         try:
             rooms = fetch_rooms()
@@ -166,7 +168,7 @@ class MonitoringStationGUI:
             messagebox.showerror("Error", str(e))
             rooms = []
         self.room_combo['values'] = rooms
-        self.room_combo.bind("<<ComboboxSelected>>", lambda _: self._on_room_change())
+        self.room_combo.bind("<<ComboboxSelected>>", self._on_room_change)
         self.room_combo.grid(column=1, row=0, sticky=tk.W, padx=5, pady=5)
 
     def _build_info_frame(self) -> None:
@@ -252,22 +254,32 @@ class MonitoringStationGUI:
         # Whenever the text changes, re‑evaluate whether Send should be enabled
         self.new_pressure_var.trace_add("write", lambda *args: self._toggle_send_state())
 
-
-    def _on_room_change(self) -> None:
+    def _on_room_change(self, event=None) -> None:
+        """
+        Called whenever the user picks a new room.  Clears all displayed
+        patient info (text + images + history + pressure entry) and then
+        loads the new room’s data.
+        """
         for var in self.info_vars.values():
             var.set("—")
+
         self.latest_lbl.config(image=self.blank_photo)
         self.latest_lbl.image = self.blank_photo
         self.history_lbl.config(image=self.blank_photo)
         self.history_lbl.image = self.blank_photo
+
         self.history_combo['values'] = []
         self.history_var.set("")
+
+        self.new_pressure_var.set("")
 
         try:
             self.current_room = int(self.room_var.get())
         except ValueError:
             self.current_room = None
-        self.last_timestamp = ""
+
+        self._last_timestamp = None
+
         if self.current_room is not None:
             self._refresh()
 

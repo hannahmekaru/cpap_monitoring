@@ -19,6 +19,9 @@ def connect_to_db():
     return client, database, collection
 
 
+client, db, collection = connect_to_db()
+
+
 @app.route("/upload", methods=["POST"])
 def upload_data():
     data = request.get_json()
