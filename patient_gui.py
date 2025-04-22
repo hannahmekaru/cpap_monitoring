@@ -325,7 +325,6 @@ def main_window():
                     }
 
         result = post_to_server(patient_dict)
-        print(patient_dict)
         if result is True:
             messagebox.showinfo("Success!", "Data uploaded successfully!")
             mrn_entry.config(state='disabled')
