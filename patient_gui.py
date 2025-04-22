@@ -46,11 +46,14 @@ def check_mrn_room(mrn, room_num):
     :return bool: True, if both parameters exist in appropriate form. False,
     if either of the conditions fail.
     """
-    if mrn == "" or room_num == "":
+    if mrn == "" or room_num == "" or mrn is None or room_num is None:
         return ("MRN and Room Number fields must both be filled out to" +
                 " upload data to the server.")
-    if not (mrn.isdigit() and room_num.isdigit()):
-        return ("MRN and Room Number must both be integers.")
+    try:
+        int(mrn)
+        int(room_num)
+    except (ValueError, TypeError):
+        return "MRN and Room Number must both be integers."
     return True
 
 
@@ -67,11 +70,11 @@ def check_pressure(pressure):
     :param pressure: CPAP pressure that user entered on GUI
     :return bool: True, if both conditions are met. False, if either fail
     """
-    if not pressure.isdigit():
+    try:
+        int_pressure = int(pressure)
+    except (ValueError, TypeError):
         return False
-    elif int(pressure) < 4 or int(pressure) > 25:
-        return False
-    return True
+    return 4 <= int_pressure <= 25
 
 
 def find_new_filename(filename):
@@ -391,7 +394,8 @@ def main_window():
                         psi_entry.insert(0, str(server_pressure))
 
                 except Exception as exc:
-                    print("No new pressure from monitoring station found:", exc)
+                    print("No new pressure from monitoring station found:",
+                          exc)
 
             time.sleep(30)
     threading.Thread(target=get_psi_from_monitoring, daemon=True).start()

@@ -3,6 +3,7 @@ from datetime import datetime
 from pymongo import MongoClient
 from flask import Response
 import base64
+import patient_gui
 
 app = Flask(__name__)
 
@@ -45,6 +46,12 @@ def upload_data():
 
     mrn = data["mrn"]
     room = data["room_number"]
+    
+    validate = patient_gui.check_mrn_room(mrn, room)
+    if validate is not True:
+        return jsonify({"error": "MRN and Room Number must both exist and be"
+                        " integers."})
+    
     ident = {"mrn": mrn, "room_number": room}
     patient = collection.find_one(ident)
 
@@ -61,6 +68,9 @@ def upload_data():
         if new_name:
             doc["name"] = new_name
         if new_pressure is not None:
+            if patient_gui.check_pressure(new_pressure) is not True:
+                return jsonify({"error" : "CPAP Pressure must be an integer" +
+                               " between 4 and 25, inclusive"})
             doc["cpap_pressure"] = new_pressure
         if new_cpap:
             doc["cpap_data"] = [new_cpap]
@@ -74,6 +84,7 @@ def upload_data():
     if (
         new_pressure is not None
         and new_pressure != patient.get("cpap_pressure")
+        and patient_gui.check_pressure(new_pressure) is True
     ):
         updates["cpap_pressure"] = new_pressure
 

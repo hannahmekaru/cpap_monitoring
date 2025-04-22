@@ -1,16 +1,24 @@
 import patient_gui
 import pytest
 import base64
-# Note that .get() from Tkinter will always geta string
+from PIL import Image, ImageOps
 
 
 def test_open_image_file():
     filename = "sample_data/patient_01.jpg"
+    # Image size kept changing so couldn't just compare to set tuple size
     new_size = patient_gui.open_image_file(filename).size
-    expected_size = (400, 267)
+    pillow_image = Image.open(filename)
+    pillow_image = ImageOps.exif_transpose(pillow_image)
+    width, height = pillow_image.size
+    if width >= height:
+        scale_factor = 400 / width
+    else:
+        scale_factor = 400 / height
+    expected_size = (round(width*scale_factor), round(height*scale_factor))
     assert new_size == expected_size
 
-
+# Note that .get() from Tkinter will always get a string
 @pytest.mark.parametrize("in_data, expected", [
     (["14", "25"], True),
     (["", "35"], ("MRN and Room Number fields must both be filled out to" +
@@ -52,6 +60,7 @@ def test_get_base_64_string():
 
 
 def test_post_to_server():
+    # Note: this will only pass when the server is running!
     patient_dict1 = {"name": "Unit Testing", "mrn": 165950603,
                      "room_number": 64257763334}
     answer1 = patient_gui.post_to_server(patient_dict1)
