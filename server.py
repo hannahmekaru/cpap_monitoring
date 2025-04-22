@@ -85,10 +85,16 @@ def room_pressure(room: int):
 
         if new_p not in range(4, 26):
             return jsonify({"error": "Pressure must be 4‑25 cm H₂O"}), 400
-    elif request.method == "GET":
-        patient = collection.find_one(identify, {"cpap_pressure": 1})
-        pressure = patient.get("cpap_pressure") if patient else None
-        return jsonify({"pressure": pressure})
+
+        result = collection.update_one(identify, {"$set": {"cpap_pressure": new_p}})
+        if result.matched_count == 0:
+            return jsonify({"error": "Room not found"}), 404
+
+        return "Updated", 200
+
+    patient = collection.find_one(identify, {"cpap_pressure": 1})
+    pressure = patient.get("cpap_pressure") if patient else None
+    return jsonify({"pressure": pressure})
 
 
 @app.route("/", methods=["GET"])
@@ -120,7 +126,7 @@ def get_latest_patient(room: int):
 
     if cpap_list:
         last = cpap_list[-1]
-        ts = last.get("timestamp_received")
+        ts = last.get("timestamp_received") #Kimi change this line since datatime only associated with cpap data
         ts_iso = ts.isoformat() if isinstance(ts, datetime) else ""
         breathing = last.get("breathing_rate")
         apnea    = last.get("apnea_events")
