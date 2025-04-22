@@ -240,15 +240,11 @@ class MonitoringStationGUI:
 
 
     def _build_pressure_command(self) -> None:
-        """Entry + button to send a new CPAP pressure command."""
-        tk.Label(
-            self.master, text="New Pressure:", font=self.font
-        ).grid(column=0, row=4, sticky=tk.E, padx=5, pady=5)
+        tk.Label(self.master, text="New Pressure:", font=self.font)\
+            .grid(column=0, row=4, sticky=tk.E, padx=5, pady=5)
 
-        # Use a StringVar so we can validate text before converting to int
         self.new_pressure_var = tk.StringVar()
 
-        # Register our validation callback
         vcmd = (self.master.register(self._validate_pressure), "%P")
 
         entry = tk.Entry(
@@ -261,7 +257,13 @@ class MonitoringStationGUI:
         )
         entry.grid(column=1, row=4, sticky=tk.W, padx=5)
 
-        # Create the Send button disabled by default
+        instruction = tk.Label(
+            self.master,
+            text="^ New Pressure must be an integer between 4 and 25, inclusive",
+            font=font.Font(size=10)
+        )
+        instruction.grid(column=1, row=5, sticky=tk.W, padx=3)
+
         self.send_btn = tk.Button(
             self.master, text="Send", font=self.font,
             command=self._on_send_pressure,
@@ -269,8 +271,8 @@ class MonitoringStationGUI:
         )
         self.send_btn.grid(column=2, row=4, sticky=tk.W, padx=5)
 
-        # Whenever the text changes, re‑evaluate whether Send should be enabled
         self.new_pressure_var.trace_add("write", lambda *args: self._toggle_send_state())
+
 
     def _on_room_change(self, event=None) -> None:
         """
