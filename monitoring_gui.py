@@ -371,11 +371,10 @@ class MonitoringStationGUI:
 
     def _on_send_pressure(self):
         """ This function sends the validated pressure command to the server.
-
         It reads the selected room and the pressure entry, validates that the
         pressure is an integer between 4 and 25, posts it to the server, and
-        upon success updates the displayed pressure and shows a confirmation
-        dialog. Errors produce an error dialog.
+        upon success updates the displayed pressure, clears the entry, and
+        shows a confirmation dialog. Errors produce an error dialog.
         """
         room = self.current_room
         if room is None:
@@ -392,7 +391,7 @@ class MonitoringStationGUI:
             return
 
         try:
-            resp = send_pressure_command(room, p)
+            send_pressure_command(room, p)
         except APIError as e:
             messagebox.showerror("Server Error", str(e))
             return
@@ -406,6 +405,9 @@ class MonitoringStationGUI:
             f"This new pressure value of {p} has been uploaded to the server!\n"
             "It can now be retrieved by the patient-side GUI."
         )
+
+        # clear the entry box
+        self.new_pressure_var.set("")
 
 
 if __name__ == "__main__":
