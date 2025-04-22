@@ -27,6 +27,16 @@ def fetch_rooms() -> List[int]:
         raise APIError(f"Could not fetch rooms: {e}")
 
 
+def fetch_pressure(room: int) -> Optional[int]:
+    """Fetch the latest commanded CPAP pressure for a given room."""
+    try:
+        r = requests.get(f"{SERVER_URL}/api/rooms/{room}/pressure")
+        r.raise_for_status()
+        return r.json().get("pressure")
+    except requests.RequestException as e:
+        raise APIError(f"Could not fetch pressure for room {room}: {e}")
+
+
 def fetch_latest_data(room: int) -> Dict[str, Any]:
     """Fetch the latest CPAP data for a given room."""
     try:
@@ -138,6 +148,7 @@ class MonitoringStationGUI:
 
         self.current_room: Optional[int] = None
         self._last_timestamp: Optional[str] = None
+        self._last_pressure: Optional[int] = None
 
         blank = Image.new("RGB", (1, 1), "white")
         self.blank_photo = ImageTk.PhotoImage(resize_for_display(blank))
@@ -283,27 +294,23 @@ class MonitoringStationGUI:
         if self.current_room is not None:
             self._refresh()
 
-    def _poll(self) -> None:
-        """Called every POLL_INTERVAL_MS to refresh room list and check for new data."""
-        try:
-            rooms = fetch_rooms()
-            if list(self.room_combo['values']) != rooms:
-                self.room_combo['values'] = rooms
-        except APIError:
-            pass
 
-        if self.current_room is not None:
+    def _poll(self) -> None:
+            """
+            Called every POLL_INTERVAL_MS to refresh room list
+            and always refresh the display for the current room.
+            """
             try:
-                data = fetch_latest_data(self.current_room)
+                rooms = fetch_rooms()
+                if list(self.room_combo['values']) != rooms:
+                    self.room_combo['values'] = rooms
             except APIError:
                 pass
-            else:
-                ts = data.get("timestamp", "")
-                if ts and ts != self._last_timestamp:
-                    self._last_timestamp = ts
-                    self._refresh()
 
-        self.master.after(POLL_INTERVAL_MS, self._poll)
+            if self.current_room is not None:
+                self._refresh()
+
+            self.master.after(POLL_INTERVAL_MS, self._poll)
 
 
     def _refresh(self) -> None:
@@ -322,12 +329,11 @@ class MonitoringStationGUI:
 
         self.info_vars["MRN:"].set(data.get("mrn", "—"))
         self.info_vars["Name:"].set(data.get("name", "—"))
+        # always update pressure from whatever was last uploaded
         self.info_vars["Pressure:"].set(data.get("pressure", "—"))
         self.info_vars["Breathing Rate:"].set(data.get("breathing_rate", "—"))
 
-        apnea = data.get("apnea_count")
-        if apnea is None:
-            apnea = 0
+        apnea = data.get("apnea_count", 0) or 0
         self.info_vars["Apnea Count:"].set(str(apnea))
         color = "red" if apnea >= 2 else "black"
         self.master.nametowidget(f".!frame.!label{5}").config(fg=color)
@@ -420,18 +426,16 @@ class MonitoringStationGUI:
             messagebox.showerror("Server Error", str(e))
             return
 
-        # update the displayed pressure
+        self._last_pressure = p
         self.info_vars["Pressure:"].set(str(p))
 
-        # confirmation dialog
         messagebox.showinfo(
             "Pressure Uploaded",
             f"This new pressure value of {p} has been uploaded to the server!\n"
             "It can now be retrieved by the patient-side GUI."
         )
 
-        # clear the entry box
-        self.new_pressure_var.set("")
+        self.new_pressure_var.set("")   
 
 
 if __name__ == "__main__":
