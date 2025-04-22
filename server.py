@@ -24,18 +24,33 @@ client, db, collection = connect_to_db()
 
 @app.route("/upload", methods=["POST"])
 def upload_data():
+    """ This route enables the patient GUI to post patient CPAP data
+    to the external database.
+    
+    When a user clicks the 'Upload Data to Server Button' with valid data on
+    the patient GUI (note validation is done in the patient GUI, not here),
+    the patient GUI makes a POST request to this route which adds the data
+    to the external MongoDB database. If the patient already exists, then new
+    variables are updated (name/CPAP pressure) if available, and new CPAP
+    data is appended to existing CPAP data (if available). If there are
+    duplicates of the same CPAP data, then this function does not add the
+    duplicate CPAP data to the external database.
+    
+    :returns json, status code: Specifies if there is an error or if
+    data was successfully uploaded to the database.
+    """
     data = request.get_json(silent=True)
     if not data:
-        return jsonify({"error": "No JSON payload"}), 400
+        return jsonify({"error": "No JSON"}), 400
 
-    mrn   = data["mrn"]
-    room  = data["room_number"]
+    mrn = data["mrn"]
+    room = data["room_number"]
     ident = {"mrn": mrn, "room_number": room}
     patient = collection.find_one(ident)
 
-    new_name     = data.get("name")
+    new_name = data.get("name")
     new_pressure = data.get("cpap_pressure")
-    new_cpap     = data.get("cpap_data")
+    new_cpap = data.get("cpap_data")
 
     if new_cpap is not None:
         new_cpap = dict(new_cpap)
@@ -97,6 +112,14 @@ def upload_data():
 
 @app.route("/", methods=["GET"])
 def server_status():
+    """ This function tells a user if the server is running.
+    
+    When a user starts up the program, this function will indicate
+    whether the server is actually running.
+    
+    :returns str: Tells the user if the final project server is running
+    
+    """
     return "Final project server is running!"
 
 
