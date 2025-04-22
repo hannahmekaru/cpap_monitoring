@@ -9,7 +9,7 @@ import os
 
 
 SERVER_URL = "http://127.0.0.1:5000"
-POLL_INTERVAL_MS = 30_000  # milliseconds
+POLL_INTERVAL_MS = 1_000  # milliseconds
 
 
 class APIError(Exception):
@@ -136,9 +136,8 @@ class MonitoringStationGUI:
         master.title("Sleep Lab Monitoring Station")
         self.font = font.Font(size=14)
 
-        self._last_timestamp: Optional[str] = None
-        self.last_timestamp: str = ""
         self.current_room: Optional[int] = None
+        self._last_timestamp: Optional[str] = None
 
         blank = Image.new("RGB", (1, 1), "white")
         self.blank_photo = ImageTk.PhotoImage(resize_for_display(blank))
@@ -151,6 +150,7 @@ class MonitoringStationGUI:
         self._build_pressure_command()
 
         self.master.after(1_000, self._poll)
+
 
     def _build_room_selector(self) -> None:
         tk.Label(self.master, text="Room:", font=self.font)\
@@ -272,9 +272,14 @@ class MonitoringStationGUI:
             self._refresh()
 
     def _poll(self) -> None:
-        """Called every POLL_INTERVAL_MS to check for new data.
-        Only triggers a full refresh if the timestamp has changed.
-        """
+        """Called every POLL_INTERVAL_MS to refresh room list and check for new data."""
+        try:
+            rooms = fetch_rooms()
+            if list(self.room_combo['values']) != rooms:
+                self.room_combo['values'] = rooms
+        except APIError:
+            pass
+
         if self.current_room is not None:
             try:
                 data = fetch_latest_data(self.current_room)
@@ -285,44 +290,49 @@ class MonitoringStationGUI:
                 if ts and ts != self._last_timestamp:
                     self._last_timestamp = ts
                     self._refresh()
+
         self.master.after(POLL_INTERVAL_MS, self._poll)
 
+
     def _refresh(self) -> None:
-        room = self.current_room
-        if room is None:
-            return
+         room = self.current_room
+         if room is None:
+             return
 
-        try:
-            data = fetch_latest_data(room)
-        except APIError as e:
-            messagebox.showerror("Error", str(e))
-            return
+         try:
+             data = fetch_latest_data(room)
+         except APIError as e:
+             messagebox.showerror("Error", str(e))
+             return
 
-        new_ts = data.get("timestamp", "")
+         ts = data.get("timestamp", "")
+         self._last_timestamp = ts
 
-        if new_ts == self.last_timestamp:
-            return
-        self.last_timestamp = new_ts
+         self.info_vars["MRN:"].set(data.get("mrn", "—"))
+         self.info_vars["Name:"].set(data.get("name", "—"))
+         self.info_vars["Pressure:"].set(data.get("pressure", "—"))
+         self.info_vars["Breathing Rate:"].set(data.get("breathing_rate", "—"))
 
-        self.info_vars["MRN:"].set(data.get("mrn", "—"))
-        self.info_vars["Name:"].set(data.get("name", "—"))
-        self.info_vars["Pressure:"].set(data.get("pressure", "—"))
-        self.info_vars["Breathing Rate:"].set(data.get("breathing_rate", "—"))
+         apnea = data.get("apnea_count", 0)
+         self.info_vars["Apnea Count:"].set(str(apnea))
+         color = "red" if apnea >= 2 else "black"
+         self.master.nametowidget(f".!frame.!label{5}").config(fg=color)
 
-        apnea = data.get("apnea_count", 0)
-        self.info_vars["Apnea Count:"].set(str(apnea))
-        color = "red" if apnea >= 2 else "black"
-        self.master.nametowidget(f".!frame.!label{5}").config(fg=color)
+         self.info_vars["Timestamp:"].set(format_timestamp(ts))
 
-        self.info_vars["Timestamp:"].set(format_timestamp(new_ts))
+         try:
+             img = download_flow_image(room, "latest")
+             photo = ImageTk.PhotoImage(resize_for_display(img))
+             self.latest_lbl.config(image=photo)
+             self.latest_lbl.image = photo
+         except APIError:
+             pass
 
-        try:
-            img = download_flow_image(room, "latest")
-            photo = ImageTk.PhotoImage(resize_for_display(img))
-            self.latest_lbl.config(image=photo)
-            self.latest_lbl.image = photo
-        except APIError:
-            pass
+         try:
+             stamps = fetch_history_timestamps(room)
+         except APIError:
+             stamps = []
+         self.history_combo['values'] = stamps
 
 
     def _load_history_image(self) -> None:
