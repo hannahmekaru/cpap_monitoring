@@ -73,25 +73,30 @@ def upload_data():
 
 @app.route("/api/rooms/<int:room>/pressure", methods=["POST", "GET"])
 def room_pressure(room: int):
-    """
-    POST:  monitoring station sends {"new_pressure": int}
-    GET :  patient GUI polls for latest commanded pressure
-    """
     identify = {"room_number": room}
 
     if request.method == "POST":
-        payload = request.get_json(silent=True) or {}
+        data = request.get_json(silent=True) or {}
         try:
-            new_p = int(payload["new_pressure"])
-        except (KeyError, ValueError):
-            return jsonify({"error": "`new_pressure` must be int"}), 400
+            new_p = int(data.get("new_pressure"))
+        except (TypeError, ValueError):
+            return jsonify({"error": "`new_pressure` must be an integer"}), 400
 
-        if new_p not in range(4, 26):
-            return jsonify({"error": "Pressure must be 4‑25 cm H₂O"}), 400
-    elif request.method == "GET":
-        patient = collection.find_one(identify, {"cpap_pressure": 1})
-        pressure = patient.get("cpap_pressure") if patient else None
-        return jsonify({"pressure": pressure})
+        if not (4 <= new_p <= 25):
+            return jsonify({"error": "Pressure must be 4–25 cm H₂O"}), 400
+
+        result = collection.update_one(
+            identify,
+            {"$set": {"cpap_pressure": new_p}}
+        )
+        if result.matched_count == 0:
+            return jsonify({"error": "Room not found"}), 404
+
+        return jsonify({"status": "pressure updated"}), 200
+
+    patient = collection.find_one(identify, {"cpap_pressure": 1})
+    pressure = patient.get("cpap_pressure") if patient else None
+    return jsonify({"pressure": pressure}), 200
 
 
 @app.route("/", methods=["GET"])

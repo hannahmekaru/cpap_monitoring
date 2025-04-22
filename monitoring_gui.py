@@ -305,21 +305,27 @@ class MonitoringStationGUI:
 
 
     def _poll(self) -> None:
-            """
-            Called every POLL_INTERVAL_MS to refresh room list
-            and always refresh the display for the current room.
-            """
+        """Called every POLL_INTERVAL_MS to refresh room list and check for new data or new patient."""
+        try:
+            rooms = fetch_rooms()
+            if list(self.room_combo['values']) != rooms:
+                self.room_combo['values'] = rooms
+        except APIError:
+            pass
+
+        if self.current_room is not None:
             try:
-                rooms = fetch_rooms()
-                if list(self.room_combo['values']) != rooms:
-                    self.room_combo['values'] = rooms
+                data = fetch_latest_data(self.current_room)
             except APIError:
                 pass
+            else:
+                mrn_str = str(data.get("mrn", ""))
+                ts = data.get("timestamp", "")
+                if ts != self._last_timestamp or mrn_str != self.info_vars["MRN:"].get():
+                    self._last_timestamp = ts
+                    self._refresh()
 
-            if self.current_room is not None:
-                self._refresh()
-
-            self.master.after(POLL_INTERVAL_MS, self._poll)
+        self.master.after(POLL_INTERVAL_MS, self._poll)
 
 
     def _refresh(self) -> None:
