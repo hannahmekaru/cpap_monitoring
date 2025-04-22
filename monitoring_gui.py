@@ -148,7 +148,6 @@ class MonitoringStationGUI:
 
         self.current_room: Optional[int] = None
         self._last_timestamp: Optional[str] = None
-        self._last_pressure: Optional[int] = None
 
         blank = Image.new("RGB", (1, 1), "white")
         self.blank_photo = ImageTk.PhotoImage(resize_for_display(blank))
@@ -159,6 +158,14 @@ class MonitoringStationGUI:
         self._build_history_selector()
         self._build_save_buttons()
         self._build_pressure_command()
+
+        tk.Button(
+            self.master,
+            text="Exit App",
+            font=self.font,
+            bg="red",
+            command=self.master.destroy
+        ).grid(column=0, row=5, sticky=tk.W, padx=5, pady=5)
 
         self.master.after(1_000, self._poll)
 
