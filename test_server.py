@@ -1,0 +1,277 @@
+import base64
+from datetime import datetime
+import pytest
+import server
+
+
+@pytest.fixture
+def client(monkeypatch):
+    """Create a test client and patch the Mongo collection with an in‑memory dummy."""
+    server.app.config['TESTING'] = True
+    test_client = server.app.test_client()
+
+    class TestingCollection:
+        def __init__(self):
+            """ This function initiates attributes of instances of the class.
+            
+            This function creates a temporary document for each instance during
+            testing so data can be correctly stored.
+            
+            This function does not return anything. Its only parameter is self.
+            """
+            self.docs = {}
+
+        def distinct(self, key):
+            """ This function returns all unique documents in a collection.
+
+            This function is a stand in for collection.distinct(field) which
+            returns all unique documents in a collection.
+            
+            :param key: tuple containing the document's mrn and room number
+            :return: list containing all unique documents in the collection
+            """
+            return list({doc[key] for doc in self.docs.values() if key in doc})
+
+        def find_one(self, query, projection=None):
+            """ This function returns a specific document based on a key.
+
+            This function locates and returns a specific document using
+            the room number within the key.
+
+            :param query: Dictionary that is used to locate desired
+            document by finding equality.
+            :param projection: Value of 1 or 0 for each document variable
+            that determines whether it is included or excluded.
+            :return: If match: doc - dictionary of patient of interest give
+            room number. If no match: None
+            """
+            for doc in self.docs.values():
+                if doc.get('room_number') == query.get('room_number'):
+                    if projection:
+                        return {k: doc.get(k) for k in projection.keys()}
+                    return doc
+            return None
+
+        def insert_one(self, doc):
+            """ This function creates a new temporary patient for testing.
+
+            This function will add a new patient to the testing database using
+            mrn and room number as the key.
+
+            :param doc: Dictionary storing information about class instance
+            """
+            key = (doc['mrn'], doc['room_number'])
+            self.docs[key] = dict(doc)
+
+    testing_data = TestingCollection()
+    monkeypatch.setattr(server, 'collection', testing_data, raising=False)
+    return test_client, testing_data
+
+
+def test_list_rooms_empty_and_nonempty(client):
+    test_client, coll = client
+
+    # no rooms, so empty list
+    resp = test_client.get('/api/rooms')
+    assert resp.status_code == 200
+    assert resp.get_json() == []
+
+    # add some rooms (with a duplicate)
+    coll.docs['a'] = {'room_number': 101}
+    coll.docs['b'] = {'room_number': 102}
+    coll.docs['c'] = {'room_number': 101}
+
+    resp = test_client.get('/api/rooms')
+    assert resp.status_code == 200
+    assert sorted(resp.get_json()) == [101, 102]
+
+
+@pytest.mark.parametrize(
+    "docs, room, status, expected",
+    [
+        # room not found
+        ({}, 999, 404, {"error": "Room not found"}),
+
+        # cpap_data as list
+        ({
+            'r1': {
+                'room_number': 1,
+                'mrn': 'M123',
+                'name': 'Alice',
+                'cpap_pressure': 10,
+                'cpap_data': [
+                    {
+                        'timestamp_received': datetime(2025, 4, 21, 10, 0, 0),
+                        'breathing_rate': 15,
+                        'apnea_events': 2
+                    }
+                ]
+            }
+        }, 1, 200, {
+            "mrn": "M123",
+            "name": "Alice",
+            "pressure": 10,
+            "breathing_rate": 15,
+            "apnea_count": 2,
+            "timestamp": "2025-04-21T10:00:00"
+        }),
+
+        # cpap_data as single dict
+        ({
+            'r2': {
+                'room_number': 2,
+                'mrn': 'M456',
+                'name': 'Bob',
+                'cpap_pressure': 12,
+                'cpap_data': {
+                    'timestamp_received': datetime(2025, 4, 21, 11, 0, 0),
+                    'breathing_rate': 8,
+                    'apnea_events': 0
+                }
+            }
+        }, 2, 200, {
+            "mrn": "M456",
+            "name": "Bob",
+            "pressure": 12,
+            "breathing_rate": 8,
+            "apnea_count": 0,
+            "timestamp": "2025-04-21T11:00:00"
+        }),
+    ]
+)
+def test_get_latest_patient(docs, room, status, expected, client):
+    test_client, coll = client
+    coll.docs = docs
+
+    resp = test_client.get(f'/api/rooms/{room}/patient/latest')
+    assert resp.status_code == status
+    assert resp.get_json() == expected
+
+
+@pytest.mark.parametrize(
+    "docs, room, expected",
+    [
+        # no document, so empty history list
+        ({}, 3, []),
+
+        # two timestamps present
+        ({
+            'r3': {
+                'room_number': 3,
+                'cpap_data': [
+                    {'timestamp_received': datetime(2025, 4, 21, 9, 0, 0)},
+                    {'timestamp_received': datetime(2025, 4, 21, 9, 5, 0)}
+                ]
+            }
+        }, 3, ['2025-04-21T09:00:00', '2025-04-21T09:05:00'])
+    ]
+)
+def test_list_history_timestamps(docs, room, expected, client):
+    test_client, coll = client
+    coll.docs = docs
+
+    resp = test_client.get(f'/api/rooms/{room}/patient/data')
+    assert resp.status_code == 200
+    assert resp.get_json() == expected
+
+
+@pytest.mark.parametrize(
+    "docs, room, ts, status, expected",
+    [
+        # missing room or no cpap_data, so no data
+        ({}, 4, 'latest', 404, {"error": "No data"}),
+        ({'r4': {'room_number': 4, 'cpap_data': []}}, 4, 'latest', 404, {"error": "No data"}),
+
+        # entry exists but missing flow_image, so image not found
+        ({
+            'r5': {
+                'room_number': 5,
+                'cpap_data': [
+                    {
+                        'timestamp_received': datetime(2025, 4, 21, 12, 0, 0)
+                    }
+                ]
+            }
+        }, 5, 'latest', 404, {"error": "Image not found"}),
+
+        # valid latest flow_image
+        ({
+            'r6': {
+                'room_number': 6,
+                'cpap_data': [
+                    {
+                        'flow_image': base64.b64encode(b'PNG_DATA').decode('ascii'),
+                        'timestamp_received': datetime(2025, 4, 21, 13, 0, 0)
+                    }
+                ]
+            }
+        }, 6, 'latest', 200, b'PNG_DATA'),
+
+        # invalid base64 data, so 500
+        ({
+            'r7': {
+                'room_number': 7,
+                'cpap_data': [
+                    {
+                        'flow_image': 'not-base64!',
+                        'timestamp_received': datetime(2025, 4, 21, 14, 0, 0)
+                    }
+                ]
+            }
+        }, 7, 'latest', 500, {"error": "Invalid image data"}),
+    ]
+)
+def test_get_flow_image(docs, room, ts, status, expected, client):
+    test_client, coll = client
+    coll.docs = docs
+
+    resp = test_client.get(f'/api/rooms/{room}/patient/data/{ts}')
+    assert resp.status_code == status
+    if status == 200:
+        assert resp.data == expected
+    else:
+        assert resp.get_json() == expected
+
+
+def test_upload_no_payload(client):
+    client_app, _ = client
+    resp = client_app.post("/upload")
+    assert resp.status_code == 400
+    assert resp.get_json() == {"error": "No JSON"}
+
+
+def test_upload_invalid_mrn_room(client):
+    client_app, _ = client
+    payload = {"mrn": "", "room_number": "abc"}
+    resp = client_app.post("/upload", json=payload)
+    assert resp.status_code == 200
+    assert "error" in resp.get_json()
+
+
+def test_upload_insert_minimal_patient(client):
+    client_app, store = client
+    payload = {"mrn": 1, "room_number": 101}
+    resp = client_app.post("/upload", json=payload)
+    assert resp.status_code == 200
+    assert resp.get_json()["status"] == "inserted"
+    assert (1, 101) in store.docs
+    assert store.docs[(1, 101)] == {"mrn": 1, "room_number": 101}
+
+
+def test_upload_invalid_pressure_on_insert(client):
+    client_app, store = client
+    payload = {"mrn": 2, "room_number": 202, "cpap_pressure": 100}
+    resp = client_app.post("/upload", json=payload)
+    assert resp.status_code == 200
+    assert "error" in resp.get_json()
+    assert (2, 202) not in store.docs
+
+
+def test_upload_valid_pressure_on_insert(client):
+    client_app, store = client
+    payload = {"mrn": 3, "room_number": 303, "cpap_pressure": 10}
+    resp = client_app.post("/upload", json=payload)
+    assert resp.status_code == 200
+    assert resp.get_json()["status"] == "inserted"
+    doc = store.docs[(3, 303)]
+    assert doc["cpap_pressure"] == 10
