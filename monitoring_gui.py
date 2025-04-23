@@ -199,14 +199,46 @@ class MonitoringStationGUI:
     def _build_image_frame(self) -> None:
         frame = tk.Frame(self.master)
         frame.grid(column=0, row=2, columnspan=3, pady=10)
-        # Latest image on the left
+
+        tk.Label(frame, text="Latest Data", font=self.font)\
+            .grid(column=0, row=0, padx=5, pady=(0,5))
+        tk.Label(frame, text="Historical Data View", font=self.font)\
+            .grid(column=1, row=0, padx=5, pady=(0,5))
+
         self.latest_lbl = tk.Label(frame, image=self.blank_photo)
         self.latest_lbl.image = self.blank_photo
-        self.latest_lbl.grid(column=0, row=0, padx=5)
-        # Historical image on the right
+        self.latest_lbl.grid(column=0, row=1, padx=5)
+
         self.history_lbl = tk.Label(frame, image=self.blank_photo)
         self.history_lbl.image = self.blank_photo
-        self.history_lbl.grid(column=1, row=0, padx=5)
+        self.history_lbl.grid(column=1, row=1, padx=5)
+
+
+    def _build_history_selector(self) -> None:
+        self.history_var = tk.StringVar()
+
+        hist_frame = tk.Frame(self.master)
+        hist_frame.grid(column=0, row=3, columnspan=3, sticky=tk.W, padx=10, pady=5)
+
+        tk.Label(
+            hist_frame,
+            text="Select Historical Data:",
+            font=self.font
+        ).grid(column=0, row=0, sticky=tk.W)
+
+        self.history_combo = ttk.Combobox(
+            hist_frame,
+            textvariable=self.history_var,
+            state="readonly",
+            font=self.font,
+            width=20
+        )
+        self.history_combo.bind(
+            "<<ComboboxSelected>>",
+            lambda _: self._load_history_image()
+        )
+        self.history_combo.grid(column=2, row=0, sticky=tk.W, pady=(2, 0))
+
 
     def _build_history_selector(self) -> None:
         self.history_var = tk.StringVar()
