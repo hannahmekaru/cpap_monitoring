@@ -270,7 +270,7 @@ def main_window():
             if apnea_count >= 2:
                 apnea_result.config(text=apnea_count, fg="red")
             else:
-                apnea_result.config(text=apnea_count)
+                apnea_result.config(text=apnea_count, fg="black")
             global new_filename
             new_filename = find_new_filename(filename)
             flow_time = open_image_file(new_filename)
