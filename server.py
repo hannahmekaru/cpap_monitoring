@@ -1,6 +1,6 @@
 from flask import Flask, request, jsonify
 from datetime import datetime
-from pymongo import MongoClient
+from pymongo import MongoClient, DESCENDING
 from flask import Response
 import base64
 import patient_gui
@@ -21,6 +21,13 @@ def connect_to_db():
 
 
 client, db, collection = connect_to_db()
+
+
+def _get_most_recent_room_doc(room: int):
+    return collection.find_one(
+        {"room_number": room},
+        sort=[("time_patient_upload", DESCENDING)]
+    )
 
 
 @app.route("/upload", methods=["POST"])
@@ -46,6 +53,7 @@ def upload_data():
 
     mrn = data["mrn"]
     room = data["room_number"]
+    time_received = datetime.now()
 
     validate = patient_gui.check_mrn_room(mrn, room)
     if validate is not True:
@@ -64,7 +72,7 @@ def upload_data():
         new_cpap["timestamp_received"] = datetime.now()
 
     if patient is None:
-        doc = {"mrn": mrn, "room_number": room}
+        doc = {"mrn": mrn, "room_number": room, "time_patient_upload": time_received}
         if new_name:
             doc["name"] = new_name
         if new_pressure is not None:
@@ -137,28 +145,21 @@ def server_status():
 @app.route("/api/rooms/<int:room>/pressure", methods=["POST", "GET"])
 def room_pressure(room: int):
     identify = {"room_number": room}
-
     if request.method == "POST":
         data = request.get_json(silent=True) or {}
         try:
             new_p = int(data.get("new_pressure"))
         except (TypeError, ValueError):
             return jsonify({"error": "`new_pressure` must be an integer"}), 400
-
         if not (4 <= new_p <= 25):
             return jsonify({"error": "Pressure must be 4–25 cm H₂O"}), 400
-
-        result = collection.update_one(
-            identify,
-            {"$set": {"cpap_pressure": new_p}}
-        )
+        result = collection.update_one(identify, {"$set": {"cpap_pressure": new_p}})
         if result.matched_count == 0:
             return jsonify({"error": "Room not found"}), 404
-
         return jsonify({"status": "pressure updated"}), 200
 
-    patient = collection.find_one(identify, {"cpap_pressure": 1})
-    pressure = patient.get("cpap_pressure") if patient else None
+    doc = _get_most_recent_room_doc(room)
+    pressure = doc.get("cpap_pressure") if doc else None
     return jsonify({"pressure": pressure}), 200
 
 
@@ -172,11 +173,7 @@ def list_rooms():
 
 @app.route("/api/rooms/<int:room>/patient/latest", methods=["GET"])
 def get_latest_patient(room: int):
-    """
-    Return the most recent CPAP measurement for the patient in `room`.
-    Fields: mrn, name, pressure, breathing_rate, apnea_count, timestamp.
-    """
-    doc = collection.find_one({"room_number": room})
+    doc = _get_most_recent_room_doc(room)
     if not doc:
         return jsonify({"error": "Room not found"}), 404
 
@@ -186,10 +183,10 @@ def get_latest_patient(room: int):
 
     if cpap_list:
         last = cpap_list[-1]
-        ts = last.get("timestamp_received") #Kimi change this line since datatime only associated with cpap data
+        ts = last.get("timestamp_received")
         ts_iso = ts.isoformat() if isinstance(ts, datetime) else ""
         breathing = last.get("breathing_rate")
-        apnea    = last.get("apnea_events")
+        apnea = last.get("apnea_events")
     else:
         ts_iso = ""
         breathing = None
@@ -205,13 +202,11 @@ def get_latest_patient(room: int):
     }), 200
 
 
+# add to this function 
+# doc = {"mrn": mrn, "room_number": room, "time_patient_upload": time_received}
 @app.route("/api/rooms/<int:room>/patient/data", methods=["GET"])
 def list_history_timestamps(room: int):
-    """
-    Return a JSON list of ISO‐formatted timestamps for all CPAP data
-    records in `room`.
-    """
-    doc = collection.find_one({"room_number": room})
+    doc = _get_most_recent_room_doc(room)
     if not doc:
         return jsonify([]), 200
 
