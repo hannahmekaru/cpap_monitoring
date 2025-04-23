@@ -237,7 +237,7 @@ class MonitoringStationGUI:
             "<<ComboboxSelected>>",
             lambda _: self._load_history_image()
         )
-        self.history_combo.grid(column=2, row=0, sticky=tk.W, pady=(2, 0))
+        self.history_combo.grid(column=0, row=1, sticky=tk.W, pady=(2, 0))
 
 
     def _build_history_selector(self) -> None:
@@ -276,7 +276,7 @@ class MonitoringStationGUI:
 
 
     def _build_pressure_command(self) -> None:
-        tk.Label(self.master, text="New Pressure:", font=self.font)\
+        tk.Label(self.master, text="^ Dropdown to select historical data ^ | New Pressure:", font=self.font)\
             .grid(column=0, row=4, sticky=tk.E, padx=5, pady=5)
 
         self.new_pressure_var = tk.StringVar()
