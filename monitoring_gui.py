@@ -229,13 +229,18 @@ class MonitoringStationGUI:
 
     def _build_save_buttons(self) -> None:
         tk.Button(
-            self.master, text="Save Latest Flow Image", font=self.font,
+            self.master,
+            text="Save Latest Flow Image",
+            font=self.font,
             command=lambda: save_photoimage(self.latest_lbl)
-        ).grid(column=2, row=2, sticky=tk.W, padx=5)
+        ).grid(column=2, row=3, sticky=tk.W, padx=2)
+
         tk.Button(
-            self.master, text="Save Historical Flow Image", font=self.font,
+            self.master,
+            text="Save Historical Flow Image",
+            font=self.font,
             command=lambda: save_photoimage(self.history_lbl)
-        ).grid(column=2, row=3, sticky=tk.W, padx=5)
+        ).grid(column=3, row=3, sticky=tk.W, padx=2)
 
 
     def _build_pressure_command(self) -> None:
