@@ -12,18 +12,56 @@ def client(monkeypatch):
 
     class TestingCollection:
         def __init__(self):
+            """ This function initiates attributes of instances of the class.
+            
+            This function creates a temporary document for each instance during
+            testing so data can be correctly stored.
+            
+            This function does not return anything. Its only parameter is self.
+            """
             self.docs = {}
 
         def distinct(self, key):
+            """ This function returns all unique documents in a collection.
+
+            This function is a stand in for collection.distinct(field) which
+            returns all unique documents in a collection.
+            
+            :param key: tuple containing the document's mrn and room number
+            :return: list containing all unique documents in the collection
+            """
             return list({doc[key] for doc in self.docs.values() if key in doc})
 
         def find_one(self, query, projection=None):
+            """ This function returns a specific document based on a key.
+
+            This function locates and returns a specific document using
+            the room number within the key.
+
+            :param query: Dictionary that is used to locate desired
+            document by finding equality.
+            :param projection: Value of 1 or 0 for each document variable
+            that determines whether it is included or excluded.
+            :return: If match: doc - dictionary of patient of interest give
+            room number. If no match: None
+            """
             for doc in self.docs.values():
                 if doc.get('room_number') == query.get('room_number'):
                     if projection:
                         return {k: doc.get(k) for k in projection.keys()}
                     return doc
             return None
+
+        def insert_one(self, doc):
+            """ This function creates a new temporary patient for testing.
+
+            This function will add a new patient to the testing database using
+            mrn and room number as the key.
+
+            :param doc: Dictionary storing information about class instance
+            """
+            key = (doc['mrn'], doc['room_number'])
+            self.docs[key] = dict(doc)
 
     testing_data = TestingCollection()
     monkeypatch.setattr(server, 'collection', testing_data, raising=False)
@@ -193,3 +231,47 @@ def test_get_flow_image(docs, room, ts, status, expected, client):
         assert resp.data == expected
     else:
         assert resp.get_json() == expected
+
+
+def test_upload_no_payload(client):
+    client_app, _ = client
+    resp = client_app.post("/upload")
+    assert resp.status_code == 400
+    assert resp.get_json() == {"error": "No JSON"}
+
+
+def test_upload_invalid_mrn_room(client):
+    client_app, _ = client
+    payload = {"mrn": "", "room_number": "abc"}
+    resp = client_app.post("/upload", json=payload)
+    assert resp.status_code == 200
+    assert "error" in resp.get_json()
+
+
+def test_upload_insert_minimal_patient(client):
+    client_app, store = client
+    payload = {"mrn": 1, "room_number": 101}
+    resp = client_app.post("/upload", json=payload)
+    assert resp.status_code == 200
+    assert resp.get_json()["status"] == "inserted"
+    assert (1, 101) in store.docs
+    assert store.docs[(1, 101)] == {"mrn": 1, "room_number": 101}
+
+
+def test_upload_invalid_pressure_on_insert(client):
+    client_app, store = client
+    payload = {"mrn": 2, "room_number": 202, "cpap_pressure": 100}
+    resp = client_app.post("/upload", json=payload)
+    assert resp.status_code == 200
+    assert "error" in resp.get_json()
+    assert (2, 202) not in store.docs
+
+
+def test_upload_valid_pressure_on_insert(client):
+    client_app, store = client
+    payload = {"mrn": 3, "room_number": 303, "cpap_pressure": 10}
+    resp = client_app.post("/upload", json=payload)
+    assert resp.status_code == 200
+    assert resp.get_json()["status"] == "inserted"
+    doc = store.docs[(3, 303)]
+    assert doc["cpap_pressure"] == 10

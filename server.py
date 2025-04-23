@@ -3,6 +3,7 @@ from datetime import datetime
 from pymongo import MongoClient
 from flask import Response
 import base64
+import patient_gui
 
 app = Flask(__name__)
 
@@ -24,15 +25,40 @@ client, db, collection = connect_to_db()
 
 @app.route("/upload", methods=["POST"])
 def upload_data():
-    data = request.get_json()
+    """ This route enables the patient GUI to post patient CPAP data
+    to the external database.
+
+    When a user clicks the 'Upload Data to Server Button' with valid data on
+    the patient GUI (note validation is done in the patient GUI, not here),
+    the patient GUI makes a POST request to this route which adds the data
+    to the external MongoDB database. If the patient already exists, then new
+    variables are updated (name/CPAP pressure) if available, and new CPAP
+    data is appended to existing CPAP data (if available). If there are
+    duplicates of the same CPAP data, then this function does not add the
+    duplicate CPAP data to the external database.
+
+    :returns json, status code: Specifies if there is an error or if
+    data was successfully uploaded to the database.
+    """
+    data = request.get_json(silent=True)
+    if not data:
+        return jsonify({"error": "No JSON"}), 400
+
     mrn = data["mrn"]
     room = data["room_number"]
 
-    identify = {"mrn": mrn, "room_number": room}
-    patient = collection.find_one(identify)
+    validate = patient_gui.check_mrn_room(mrn, room)
+    if validate is not True:
+        return jsonify({"error": "MRN and Room Number must both exist and be"
+                        " integers."})
+
+    ident = {"mrn": mrn, "room_number": room}
+    patient = collection.find_one(ident)
+
     new_name = data.get("name")
     new_pressure = data.get("cpap_pressure")
     new_cpap = data.get("cpap_data")
+
     if new_cpap is not None:
         new_cpap = dict(new_cpap)
         new_cpap["timestamp_received"] = datetime.now()
@@ -42,6 +68,9 @@ def upload_data():
         if new_name:
             doc["name"] = new_name
         if new_pressure is not None:
+            if patient_gui.check_pressure(new_pressure) is not True:
+                return jsonify({"error": "CPAP Pressure must be an integer" +
+                               " between 4 and 25, inclusive"})
             doc["cpap_pressure"] = new_pressure
         if new_cpap:
             doc["cpap_data"] = [new_cpap]
@@ -49,28 +78,62 @@ def upload_data():
         return jsonify({"status": "inserted"}), 200
 
     updates = {}
-
     if new_name not in (None, "", patient.get("name", "")):
         updates["name"] = new_name
 
-    if (new_pressure is not None
-            and new_pressure != patient.get("cpap_pressure")):
+    if (
+        new_pressure is not None
+        and new_pressure != patient.get("cpap_pressure")
+        and patient_gui.check_pressure(new_pressure) is True
+    ):
         updates["cpap_pressure"] = new_pressure
 
+    should_push = False
     if new_cpap:
         if isinstance(patient.get("cpap_data"), dict):
             collection.update_one(
-                identify,
-                {"$set": {"cpap_data": [patient["cpap_data"]]}})
+                ident, {"$set": {"cpap_data": [patient["cpap_data"]]}}
+            )
+            patient = collection.find_one(ident, {"cpap_data": 1})
+
+        existing_rates = {
+            e.get("breathing_rate")
+            for e in patient.get("cpap_data", [])
+            if isinstance(e, dict)
+        }
+        if new_cpap.get("breathing_rate") not in existing_rates:
+            should_push = True
+
+    if should_push:
         collection.update_one(
-            identify,
-            {"$set": updates, "$push": {"cpap_data": new_cpap}})
-    elif updates:
-        collection.update_one(identify, {"$set": updates})
+            ident,
+            {"$set": updates, "$push": {"cpap_data": new_cpap}},
+        )
+        return jsonify(
+            {"status": "updated", "cpap_data": "appended"}
+        ), 200
 
-    return jsonify({"status": "updated"}), 200
+    if updates:
+        collection.update_one(ident, {"$set": updates})
+        return jsonify({"status": "updated"}), 200
+
+    return jsonify({"status": "duplicate_skipped"}), 200
 
 
+@app.route("/", methods=["GET"])
+def server_status():
+    """ This function tells a user if the server is running.
+
+    When a user starts up the program, this function will indicate
+    whether the server is actually running.
+    
+    
+    :returns str: Tells the user if the final project server is running
+
+    """
+    return "Final project server is running!"
+  
+  
 @app.route("/api/rooms/<int:room>/pressure", methods=["POST", "GET"])
 def room_pressure(room: int):
     identify = {"room_number": room}
@@ -97,11 +160,6 @@ def room_pressure(room: int):
     patient = collection.find_one(identify, {"cpap_pressure": 1})
     pressure = patient.get("cpap_pressure") if patient else None
     return jsonify({"pressure": pressure}), 200
-
-
-@app.route("/", methods=["GET"])
-def server_status():
-    return "Final project server is running!"
 
 
 # DIVIDER - Kimi's routes - associated with monitoring station

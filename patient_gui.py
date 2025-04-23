@@ -46,11 +46,14 @@ def check_mrn_room(mrn, room_num):
     :return bool: True, if both parameters exist in appropriate form. False,
     if either of the conditions fail.
     """
-    if mrn == "" or room_num == "":
+    if mrn == "" or room_num == "" or mrn is None or room_num is None:
         return ("MRN and Room Number fields must both be filled out to" +
                 " upload data to the server.")
-    if not (mrn.isdigit() and room_num.isdigit()):
-        return ("MRN and Room Number must both be integers.")
+    try:
+        int(mrn)
+        int(room_num)
+    except (ValueError, TypeError):
+        return "MRN and Room Number must both be integers."
     return True
 
 
@@ -67,11 +70,11 @@ def check_pressure(pressure):
     :param pressure: CPAP pressure that user entered on GUI
     :return bool: True, if both conditions are met. False, if either fail
     """
-    if not pressure.isdigit():
+    try:
+        int_pressure = int(pressure)
+    except (ValueError, TypeError):
         return False
-    elif int(pressure) < 4 or int(pressure) > 25:
-        return False
-    return True
+    return 4 <= int_pressure <= 25
 
 
 def find_new_filename(filename):
@@ -325,7 +328,6 @@ def main_window():
                     }
 
         result = post_to_server(patient_dict)
-        print(patient_dict)
         if result is True:
             messagebox.showinfo("Success!", "Data uploaded successfully!")
             mrn_entry.config(state='disabled')
@@ -350,6 +352,8 @@ def main_window():
                       columnspan=2, padx=20, pady=20)
     image_widget.image = tk_image
 
+    time.sleep(30)
+
     def get_psi_from_monitoring():
         """ This function retrieves the pressure from the
         monitoring station and updates the CPAP Pressure value.
@@ -363,25 +367,37 @@ def main_window():
         based on the results of a GET request.
         """
         global last_polled_psi
+
         while True:
-            room_num = room_entry.get().strip()
-            if room_num.isdigit():
-                response = requests.get(
-                    f"{server}/api/rooms/{room_num}/pressure", timeout=3)
-                response.raise_for_status()
-                server_pressure = response.json().get("pressure")
-                psi_result = check_pressure(server_pressure)
-                if (
-                    psi_result
-                    and server_pressure != last_polled_psi
-                    and server_pressure != int(psi_entry.get())
-                ):
-                    last_polled_psi = server_pressure
-                    psi_entry.delete(0, tk.END)
-                    psi_entry.insert(0, str(server_pressure))
+            room_txt = room_entry.get().strip()
+            if room_txt.isdigit():
+                try:
+                    r = requests.get(f"{server}/api/rooms/{room_txt}/pressure",
+                                     timeout=3)
+                    r.raise_for_status()
+                    server_pressure = r.json().get("pressure")
+
+                    if server_pressure is None:
+                        raise ValueError("No pressure value returned")
+
+                    if not check_pressure(str(server_pressure)):
+                        raise ValueError("Server sent out‑of‑range pressure")
+
+                    try:
+                        current_gui = int(psi_entry.get())
+                    except ValueError:
+                        current_gui = 0
+
+                    if server_pressure not in (last_polled_psi, current_gui):
+                        last_polled_psi = server_pressure
+                        psi_entry.delete(0, tk.END)
+                        psi_entry.insert(0, str(server_pressure))
+
+                except Exception as exc:
+                    print("No new pressure from monitoring station found:",
+                          exc)
 
             time.sleep(30)
-
     threading.Thread(target=get_psi_from_monitoring, daemon=True).start()
 
     root.mainloop()
@@ -389,3 +405,4 @@ def main_window():
 
 if __name__ == "__main__":
     main_window()
+    print(open_image_file("test_image.jpg").size)
