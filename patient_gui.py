@@ -326,7 +326,6 @@ def main_window():
                         "apnea_events": int(apnea_result.cget("text")),
                         "flow_image": get_base_64_string(new_filename)
                     }
-
         result = post_to_server(patient_dict)
         if result is True:
             messagebox.showinfo("Success!", "Data uploaded successfully!")
@@ -405,4 +404,4 @@ def main_window():
 
 if __name__ == "__main__":
     main_window()
-    print(open_image_file("test_image.jpg").size)
+    print(images)
