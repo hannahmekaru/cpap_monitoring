@@ -92,27 +92,17 @@ def resize_for_display(img: Image.Image, max_size: int = 300) -> Image.Image:
 
 
 def save_photoimage(label: tk.Label) -> None:
-    """
-    Open a save dialog and write out a PhotoImage from a Label widget.
-
-    Args:
-        label (tk.Label): The Label holding the image to save.
-    """
     filename = filedialog.asksaveasfilename(
         defaultextension=".png",
         filetypes=[("PNG Image", "*.png")]
     )
-
     if not filename:
         return
-
-    photo = getattr(label, "image", None)
-    if photo is None:
+    pil = getattr(label, "pil_image", None)
+    if pil is None:
         return
-
     try:
-
-        photo.write(filename, "png")
+        pil.save(filename, "PNG")
     except Exception as e:
         messagebox.showerror("Save Error", f"Could not save image: {e}")
 
@@ -239,11 +229,11 @@ class MonitoringStationGUI:
 
     def _build_save_buttons(self) -> None:
         tk.Button(
-            self.master, text="Save Latest", font=self.font,
+            self.master, text="Save Latest Flow Image", font=self.font,
             command=lambda: save_photoimage(self.latest_lbl)
         ).grid(column=2, row=2, sticky=tk.W, padx=5)
         tk.Button(
-            self.master, text="Save History", font=self.font,
+            self.master, text="Save Historical Flow Image", font=self.font,
             command=lambda: save_photoimage(self.history_lbl)
         ).grid(column=2, row=3, sticky=tk.W, padx=5)
 
@@ -358,9 +348,11 @@ class MonitoringStationGUI:
         # Fetch and display the latest flow image
         try:
             img = download_flow_image(room, "latest")
-            photo = ImageTk.PhotoImage(resize_for_display(img))
+            disp = resize_for_display(img)
+            photo = ImageTk.PhotoImage(disp)
             self.latest_lbl.config(image=photo)
             self.latest_lbl.image = photo
+            self.latest_lbl.pil_image = disp
         except APIError:
             pass
 
@@ -379,9 +371,11 @@ class MonitoringStationGUI:
             return
         try:
             img = download_flow_image(room, ts)
-            photo = ImageTk.PhotoImage(resize_for_display(img))
+            disp = resize_for_display(img)
+            photo = ImageTk.PhotoImage(disp)
             self.history_lbl.config(image=photo)
             self.history_lbl.image = photo
+            self.history_lbl.pil_image = disp
         except APIError as e:
             messagebox.showerror("Error", str(e))
 
