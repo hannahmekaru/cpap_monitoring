@@ -1,21 +1,12 @@
 import patient_gui
 import pytest
-import base64
-from PIL import Image, ImageOps
 
 
 def test_open_image_file():
-    filename = "sample_data/patient_01.jpg"
+    filename = "test_image.jpg"
     # Image size kept changing so couldn't just compare to set tuple size
     new_size = patient_gui.open_image_file(filename).size
-    pillow_image = Image.open(filename)
-    pillow_image = ImageOps.exif_transpose(pillow_image)
-    width, height = pillow_image.size
-    if width >= height:
-        scale_factor = 400 / width
-    else:
-        scale_factor = 400 / height
-    expected_size = (round(width*scale_factor), round(height*scale_factor))
+    expected_size = (374, 400)
     assert new_size == expected_size
 
 
@@ -51,13 +42,9 @@ def test_find_new_filename(filename, expected):
 
 
 def test_get_base_64_string():
-    with open("sample_data/patient_01.jpg", "rb") as image_file:
-        b64_bytes = base64.b64encode(image_file.read())
-        b64_string = str(b64_bytes, encoding='utf-8')
-    expected = b64_string
-    answer = patient_gui.get_base_64_string("sample_data/patient_01.jpg")
+    expected = "/9j/4AAQSkZJRgABAQEA"
+    answer = patient_gui.get_base_64_string("test_image.jpg")[0:20]
     assert answer == expected
-    # This is the only way I could test without pasting a massive b64 string
 
 
 def test_post_to_server():

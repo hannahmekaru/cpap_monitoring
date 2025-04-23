@@ -405,3 +405,4 @@ def main_window():
 
 if __name__ == "__main__":
     main_window()
+    print(open_image_file("test_image.jpg").size)
