@@ -92,27 +92,17 @@ def resize_for_display(img: Image.Image, max_size: int = 300) -> Image.Image:
 
 
 def save_photoimage(label: tk.Label) -> None:
-    """
-    Open a save dialog and write out a PhotoImage from a Label widget.
-
-    Args:
-        label (tk.Label): The Label holding the image to save.
-    """
     filename = filedialog.asksaveasfilename(
         defaultextension=".png",
         filetypes=[("PNG Image", "*.png")]
     )
-
     if not filename:
         return
-
-    photo = getattr(label, "image", None)
-    if photo is None:
+    pil = getattr(label, "pil_image", None)
+    if pil is None:
         return
-
     try:
-
-        photo.write(filename, "png")
+        pil.save(filename, "PNG")
     except Exception as e:
         messagebox.showerror("Save Error", f"Could not save image: {e}")
 
@@ -165,20 +155,18 @@ class MonitoringStationGUI:
             font=self.font,
             bg="red",
             command=self.master.destroy
-        ).grid(column=0, row=5, sticky=tk.W, padx=5, pady=5)
+        ).grid(column=0, row=6, sticky=tk.W, padx=5, pady=5)
 
         self.master.after(1_000, self._poll)
 
 
     def _build_room_selector(self) -> None:
-        tk.Label(self.master, text="Room:", font=self.font).grid(column=0, row=0, sticky=tk.E, padx=5, pady=5)
+        tk.Label(self.master, text="Room:", font=self.font)\
+            .grid(column=0, row=0, sticky=tk.E, padx=5, pady=5)
         self.room_var = tk.StringVar()
         self.room_combo = ttk.Combobox(
-            self.master,
-            textvariable=self.room_var,
-            state="readonly",
-            font=self.font,
-            width=10
+            self.master, textvariable=self.room_var,
+            state="readonly", font=self.font, width=10
         )
         try:
             rooms = fetch_rooms()
@@ -186,7 +174,10 @@ class MonitoringStationGUI:
             messagebox.showerror("Error", str(e))
             rooms = []
         self.room_combo['values'] = rooms
+
+        # bind directly so _on_room_change runs whenever the selection changes
         self.room_combo.bind("<<ComboboxSelected>>", self._on_room_change)
+
         self.room_combo.grid(column=1, row=0, sticky=tk.W, padx=5, pady=5)
 
     def _build_info_frame(self) -> None:
@@ -208,11 +199,11 @@ class MonitoringStationGUI:
     def _build_image_frame(self) -> None:
         frame = tk.Frame(self.master)
         frame.grid(column=0, row=2, columnspan=3, pady=10)
-        # Latest image
+        # Latest image on the left
         self.latest_lbl = tk.Label(frame, image=self.blank_photo)
         self.latest_lbl.image = self.blank_photo
         self.latest_lbl.grid(column=0, row=0, padx=5)
-        # Historical image
+        # Historical image on the right
         self.history_lbl = tk.Label(frame, image=self.blank_photo)
         self.history_lbl.image = self.blank_photo
         self.history_lbl.grid(column=1, row=0, padx=5)
@@ -220,23 +211,36 @@ class MonitoringStationGUI:
     def _build_history_selector(self) -> None:
         self.history_var = tk.StringVar()
         self.history_combo = ttk.Combobox(
-            self.master, textvariable=self.history_var,
-            state="readonly", font=self.font, width=20
+            self.master,
+            textvariable=self.history_var,
+            state="readonly",
+            font=self.font,
+            width=20
         )
-        self.history_combo.bind("<<ComboboxSelected>>", lambda _: self._load_history_image())
+        self.history_combo.bind(
+            "<<ComboboxSelected>>",
+            lambda _: self._load_history_image()
+        )
         self.history_combo.grid(
-            column=0, row=3, columnspan=2, sticky=tk.W, padx=10, pady=5
+            column=0, row=3,
+            columnspan=2, sticky=tk.W,
+            padx=10, pady=5
         )
 
     def _build_save_buttons(self) -> None:
         tk.Button(
-            self.master, text="Save Latest", font=self.font,
+            self.master,
+            text="Save Latest Flow Image",
+            font=self.font,
             command=lambda: save_photoimage(self.latest_lbl)
-        ).grid(column=2, row=2, sticky=tk.W, padx=5)
+        ).grid(column=2, row=3, sticky=tk.W, padx=2)
+
         tk.Button(
-            self.master, text="Save History", font=self.font,
+            self.master,
+            text="Save Historical Flow Image",
+            font=self.font,
             command=lambda: save_photoimage(self.history_lbl)
-        ).grid(column=2, row=3, sticky=tk.W, padx=5)
+        ).grid(column=3, row=3, sticky=tk.W, padx=2)
 
 
     def _build_pressure_command(self) -> None:
@@ -257,12 +261,11 @@ class MonitoringStationGUI:
         )
         entry.grid(column=1, row=4, sticky=tk.W, padx=5)
 
-        instruction = tk.Label(
+        tk.Label(
             self.master,
             text="^ New Pressure must be an integer between 4 and 25, inclusive",
             font=font.Font(size=10)
-        )
-        instruction.grid(column=1, row=5, sticky=tk.W, padx=3)
+        ).grid(column=1, row=5, sticky=tk.W, padx=5)
 
         self.send_btn = tk.Button(
             self.master, text="Send", font=self.font,
@@ -275,54 +278,53 @@ class MonitoringStationGUI:
 
 
     def _on_room_change(self, event=None) -> None:
-        """
-        Called whenever the user picks a new room.  Clears all displayed
-        patient info (text + images + history + pressure entry) and then
-        loads the new room’s data.
-        """
+        """Called when the user selects a different room:
+        clears previous patient data and loads the new room’s info."""
+        # Clear out any old patient info or images
         for var in self.info_vars.values():
             var.set("—")
-
         self.latest_lbl.config(image=self.blank_photo)
         self.latest_lbl.image = self.blank_photo
         self.history_lbl.config(image=self.blank_photo)
         self.history_lbl.image = self.blank_photo
-
         self.history_combo['values'] = []
         self.history_var.set("")
 
-        self.new_pressure_var.set("")
-
+        # Parse the newly-selected room
         try:
             self.current_room = int(self.room_var.get())
         except ValueError:
             self.current_room = None
 
+        # Reset the timestamp so we always fetch on first select
         self._last_timestamp = None
 
+        # If a valid room was chosen, immediately refresh its data
         if self.current_room is not None:
             self._refresh()
 
 
+
     def _poll(self) -> None:
-            """
-            Called every POLL_INTERVAL_MS to refresh room list
-            and always refresh the display for the current room.
-            """
-            try:
-                rooms = fetch_rooms()
-                if list(self.room_combo['values']) != rooms:
-                    self.room_combo['values'] = rooms
-            except APIError:
-                pass
+        """Called every POLL_INTERVAL_MS to refresh room list and patient data."""
+        # Always refresh the room list to pick up new rooms
+        try:
+            rooms = fetch_rooms()
+            if list(self.room_combo['values']) != rooms:
+                self.room_combo['values'] = rooms
+        except APIError:
+            pass
 
-            if self.current_room is not None:
-                self._refresh()
+        # If a room is currently selected, always refresh its data
+        if self.current_room is not None:
+            self._refresh()
 
-            self.master.after(POLL_INTERVAL_MS, self._poll)
+        # Schedule next poll
+        self.master.after(POLL_INTERVAL_MS, self._poll)
 
 
     def _refresh(self) -> None:
+        """Fetch and display the latest patient data and image for the current room."""
         room = self.current_room
         if room is None:
             return
@@ -333,30 +335,33 @@ class MonitoringStationGUI:
             messagebox.showerror("Error", str(e))
             return
 
-        ts = data.get("timestamp", "")
-        self._last_timestamp = ts
-
+        # Overwrite all fields with whatever the server returns
         self.info_vars["MRN:"].set(data.get("mrn", "—"))
         self.info_vars["Name:"].set(data.get("name", "—"))
-        # always update pressure from whatever was last uploaded
         self.info_vars["Pressure:"].set(data.get("pressure", "—"))
         self.info_vars["Breathing Rate:"].set(data.get("breathing_rate", "—"))
 
-        apnea = data.get("apnea_count", 0) or 0
+        apnea = data.get("apnea_count") or 0
         self.info_vars["Apnea Count:"].set(str(apnea))
         color = "red" if apnea >= 2 else "black"
         self.master.nametowidget(f".!frame.!label{5}").config(fg=color)
 
+        # Always show the latest timestamp if any
+        ts = data.get("timestamp", "")
         self.info_vars["Timestamp:"].set(format_timestamp(ts))
 
+        # Fetch and display the latest flow image
         try:
             img = download_flow_image(room, "latest")
-            photo = ImageTk.PhotoImage(resize_for_display(img))
+            disp = resize_for_display(img)
+            photo = ImageTk.PhotoImage(disp)
             self.latest_lbl.config(image=photo)
             self.latest_lbl.image = photo
+            self.latest_lbl.pil_image = disp
         except APIError:
             pass
 
+        # Refresh the history dropdown
         try:
             stamps = fetch_history_timestamps(room)
         except APIError:
@@ -365,16 +370,17 @@ class MonitoringStationGUI:
 
 
     def _load_history_image(self) -> None:
-        """Fetch and show the user-selected historical flow image."""
         room = self.current_room
         ts = self.history_var.get()
         if room is None or not ts:
             return
         try:
             img = download_flow_image(room, ts)
-            photo = ImageTk.PhotoImage(resize_for_display(img))
+            disp = resize_for_display(img)
+            photo = ImageTk.PhotoImage(disp)
             self.history_lbl.config(image=photo)
             self.history_lbl.image = photo
+            self.history_lbl.pil_image = disp
         except APIError as e:
             messagebox.showerror("Error", str(e))
 

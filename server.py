@@ -126,11 +126,40 @@ def server_status():
 
     When a user starts up the program, this function will indicate
     whether the server is actually running.
-
+    
+    
     :returns str: Tells the user if the final project server is running
 
     """
     return "Final project server is running!"
+  
+  
+@app.route("/api/rooms/<int:room>/pressure", methods=["POST", "GET"])
+def room_pressure(room: int):
+    identify = {"room_number": room}
+
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        try:
+            new_p = int(data.get("new_pressure"))
+        except (TypeError, ValueError):
+            return jsonify({"error": "`new_pressure` must be an integer"}), 400
+
+        if not (4 <= new_p <= 25):
+            return jsonify({"error": "Pressure must be 4–25 cm H₂O"}), 400
+
+        result = collection.update_one(
+            identify,
+            {"$set": {"cpap_pressure": new_p}}
+        )
+        if result.matched_count == 0:
+            return jsonify({"error": "Room not found"}), 404
+
+        return jsonify({"status": "pressure updated"}), 200
+
+    patient = collection.find_one(identify, {"cpap_pressure": 1})
+    pressure = patient.get("cpap_pressure") if patient else None
+    return jsonify({"pressure": pressure}), 200
 
 
 # DIVIDER - Kimi's routes - associated with monitoring station
