@@ -46,6 +46,7 @@ def upload_data():
 
     mrn = data["mrn"]
     room = data["room_number"]
+    time_received = datetime.now()
 
     validate = patient_gui.check_mrn_room(mrn, room)
     if validate is not True:
@@ -64,7 +65,7 @@ def upload_data():
         new_cpap["timestamp_received"] = datetime.now()
 
     if patient is None:
-        doc = {"mrn": mrn, "room_number": room}
+        doc = {"mrn": mrn, "room_number": room, "time_patient_upload": time_received}
         if new_name:
             doc["name"] = new_name
         if new_pressure is not None:
@@ -205,6 +206,8 @@ def get_latest_patient(room: int):
     }), 200
 
 
+# add to this function 
+# doc = {"mrn": mrn, "room_number": room, "time_patient_upload": time_received}
 @app.route("/api/rooms/<int:room>/patient/data", methods=["GET"])
 def list_history_timestamps(room: int):
     """
