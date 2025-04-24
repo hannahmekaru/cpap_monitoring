@@ -111,6 +111,50 @@ will update the pressure entry on the patient GUI. Note that if a user on the pa
 what the monitoring station commands, it will not be changed back until the monitoring station commands a new pressure.
 
 
+## API Documentation
+
+The server provides a RESTful API that supports the following endpoints:
+
+### `GET /`
+- **Description**: Verifies that the server is running.
+- **Response**: `"Final project server is running!"`
+
+### `GET /api/rooms`
+- **Description**: Returns a list of all room numbers with patient records.
+- **Response**: JSON list of integers.
+
+### `GET /api/rooms/<room>/pressure`
+- **Description**: Retrieves the latest CPAP pressure set for the specified room.
+- **Response**: `{ "pressure": <int or null> }`
+
+### `POST /api/rooms/<room>/pressure`
+- **Description**: Sends a new CPAP pressure value for the most recent patient in the specified room.
+- **Request Body**: `{ "new_pressure": <int between 4 and 25> }`
+- **Responses**:
+  - `200`: `{ "status": "pressure updated" }`
+  - `400`: Invalid or out-of-bounds pressure
+  - `404`: Room not found
+
+### `GET /api/rooms/<room>/patient/latest`
+- **Description**: Fetches the most recent patient and CPAP data for a given room.
+- **Response**: JSON object with keys: `mrn`, `name`, `pressure`, `breathing_rate`, `apnea_count`, `timestamp`
+
+### `GET /api/rooms/<room>/patient/data`
+- **Description**: Returns all historical CPAP data timestamps for the latest patient in the room.
+- **Response**: List of ISO-formatted timestamps.
+
+### `GET /api/rooms/<room>/patient/data/<timestamp>`
+- **Description**: Returns the flow-vs-time image (PNG) for the specified timestamp, or the latest if `"latest"` is provided.
+- **Response**: Image/png stream or error JSON.
+
+### `POST /upload`
+- **Description**: Uploads patient data to the database.
+- **Request Body**:
+  - Required: `mrn`, `room_number`
+  - Optional: `name`, `cpap_pressure`, `cpap_data` (with `breathing_rate`, `apnea_events`, `flow_image`)
+- **Response**: JSON with `"status": "inserted"` or `"status": "updated"` or `"status": "duplicate_skipped"`
+
+
 ### Link to Demo Video
 https://youtu.be/Kd0mwF9wydI
 
