@@ -143,3 +143,6 @@
 2025-04-24 15:25:40,578 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_06.txt
 2025-04-24 15:25:40,580 ERROR: Line 358:                           Error processing line 'bad data,5129,1638,5131,5333,5343,1638'. could not convert string to float: 'bad data'. Skipping line.
 2025-04-24 15:25:40,580 ERROR: Line 364:                           Error processing line '5.114,bad data,1638,5189,5334,5345,1638'. could not convert string to float: 'bad data'. Skipping line.
+2025-04-24 16:47:20,570 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_02.txt
+2025-04-24 16:48:42,187 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_04.txt
+2025-04-24 16:50:05,419 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_03.txt

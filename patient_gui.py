@@ -389,6 +389,7 @@ def main_window():
                         last_polled_psi = server_pressure
                         psi_entry.delete(0, tk.END)
                         psi_entry.insert(0, str(server_pressure))
+                        print("New Pressure found")
 
                 except Exception as exc:
                     print("No new pressure from monitoring station found:",
