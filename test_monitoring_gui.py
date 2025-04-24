@@ -152,6 +152,50 @@ def test_send_pressure_command_failure():
             send_pressure_command(101, 18)
 
 
+import monitoring_gui
+@pytest.mark.parametrize("original_size, max_size, expected_size", [
+    ((600, 300), 300, (300, 150)),
+    ((300, 600), 300, (150, 300)),
+    ((400, 400), 300, (300, 300)),
+    ((100, 100), 300, (300, 300)),
+    ((800, 600), 400, (400, 300)),
+])
+def test_resize_for_display(original_size, max_size, expected_size):
+    img = Image.new("RGB", original_size, color="red")
+    resized = monitoring_gui.resize_for_display(img, max_size)
+    assert resized.size == expected_size
+
+
+@pytest.mark.parametrize("input_str, expected", [
+    ("2024-04-22T14:33:12", "2024-04-22 14:33:12"),
+    ("1999-01-01T00:00:00", "1999-01-01 00:00:00"),
+    ("invalid", "—"),
+    ("", "—"),
+    ("2024-99-99T99:99:99", "—"),
+])
+def test_format_timestamp(input_str, expected):
+    assert monitoring_gui.format_timestamp(input_str) == expected
+
+
+def test_save_photoimage_no_pil(monkeypatch):
+    class DummyLabel:
+        pil_image = None
+
+    monkeypatch.setattr("tkinter.filedialog.asksaveasfilename", lambda **kwargs: "image.png")
+    label = DummyLabel()
+    result = monitoring_gui.save_photoimage(label)
+    assert result is None
+
+
+def test_save_photoimage_cancel(monkeypatch):
+    label = type("DummyLabel", (), {})()
+    setattr(label, "pil_image", Image.new("RGB", (100, 100)))
+
+    monkeypatch.setattr("tkinter.filedialog.asksaveasfilename", lambda **kwargs: "")
+    result = monitoring_gui.save_photoimage(label)
+    assert result is None
+
+
 class FillerResponse:
     """Minimal stand‑in for a requests.Response."""
     def __init__(self, status_code=200, json_data=None, content=b"", text=""):
