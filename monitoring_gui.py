@@ -514,8 +514,19 @@ class MonitoringStationGUI:
 
 
     def _on_room_change(self, event=None) -> None:
-        """Called when the user selects a different room:
-        clears previous patient data and loads the new room’s info."""
+        """Handle room selection change in the GUI.
+
+    When a user selects a new room from the dropdown, this function clears
+    the GUI of previously displayed patient information and images,
+    resets the history dropdown, and fetches new data for the selected room.
+
+    Args:
+        event (Optional[tk.Event]): The event object from the combobox,
+            passed automatically by Tkinter. Defaults to None.
+
+    Side Effects:
+        Updates all patient information and image displays in the GUI.
+    """
         for var in self.info_vars.values():
             var.set("—")
         self.latest_lbl.config(image=self.blank_photo)
@@ -538,7 +549,15 @@ class MonitoringStationGUI:
 
 
     def _poll(self) -> None:
-        """Called every POLL_INTERVAL_MS to refresh room list and patient data."""
+        """Periodically refresh the list of rooms and the selected room’s data.
+
+    This function is scheduled to run every `POLL_INTERVAL_MS` milliseconds.
+    It refreshes the dropdown of available rooms, and if a room is selected,
+    checks for new patient data for that room by calling `_poll_once()`.
+
+    Side Effects:
+        May update the GUI room list and refresh patient data.
+    """
         try:
             rooms = fetch_rooms()
             if list(self.room_combo['values']) != rooms:
@@ -553,7 +572,15 @@ class MonitoringStationGUI:
 
 
     def _poll_once(self) -> None:
-        """Fetch just the timestamp, compare to last seen, and only refresh if it’s new."""
+        """Check for new CPAP data for the selected room and refresh if needed.
+
+    Fetches the latest timestamp for the selected room and compares it to
+    the previously seen timestamp. If the data is new, it triggers `_refresh()`
+    to update the GUI.
+
+    Side Effects:
+        May update the GUI with newly fetched patient and image data.
+    """
         try:
             data = fetch_latest_data(self.current_room)
         except APIError:
@@ -566,7 +593,19 @@ class MonitoringStationGUI:
 
 
     def _refresh(self) -> None:
-        """Fetch and display the latest patient data and image for the current room."""
+        """Fetch and update the GUI with the latest CPAP data for the selected room.
+
+    This method retrieves the most recent CPAP data and patient metadata for
+    the currently selected room, then updates the GUI labels and images to reflect
+    this data. If no valid timestamp is found (indicating no CPAP data exists),
+    it clears the corresponding fields and images in the GUI.
+
+    Side Effects:
+        - Updates all patient information fields in the GUI.
+        - Changes text color of the Apnea Count label depending on the value.
+        - Replaces the latest and historical image frames with new data or blanks.
+        - Updates the list of available historical timestamps in the dropdown.
+    """
         room = self.current_room
         if room is None:
             return
@@ -631,6 +670,18 @@ class MonitoringStationGUI:
 
 
     def _load_history_image(self) -> None:
+        """Load and display a historical CPAP flow image selected from the dropdown.
+
+    This method fetches the CPAP flow image corresponding to the timestamp
+    currently selected in the historical data dropdown. If successful, the
+    image is resized and displayed in the "Historical Data View" frame.
+
+    Side Effects:
+        - Updates the historical image label (`self.history_lbl`) with a new image.
+
+    Raises:
+        messagebox.showerror: If the image download fails or returns an error.
+    """
         room = self.current_room
         ts = self.history_var.get()
         if room is None or not ts:
@@ -647,25 +698,31 @@ class MonitoringStationGUI:
 
 
     def _validate_pressure(self, proposed):
-        """ This function checks each keypress in the pressure entry.
+        """Validate CPAP pressure entry as numeric input.
 
-        It allows an empty string (so the user can backspace) or any sequence
-        of digits. Range validation (4–25) is performed when the Send button
-        is clicked.
+    This method is triggered on each keypress in the pressure input field.
+    It allows only valid digits or an empty field (for deleting text).
+    This is a precondition check; actual range validation (4–25) happens elsewhere.
 
-        :param proposed: The proposed text in the pressure entry.
-        :returns: True if the proposed text is empty or consists only of digits.
-        """
+    Args:
+        proposed (str): The proposed text after a keypress.
+
+    Returns:
+        bool: True if the proposed value is either an empty string or all digits.
+    """
         return proposed == "" or proposed.isdigit()
 
 
     def _toggle_send_state(self):
-        """ This function enables or disables the Send button.
+        """Enable or disable the Send button based on the pressure field input.
 
-        After any change to the pressure entry, this function checks whether
-        the entry is a digit between 4 and 25. If so, the Send button is
-        enabled; otherwise it is disabled.
-        """
+    This method validates whether the entered pressure is an integer between
+    4 and 25 (inclusive). If so, it enables the Send button; otherwise, the
+    button is disabled to prevent invalid submissions.
+
+    Side Effects:
+        - Modifies the state (`NORMAL` or `DISABLED`) of the Send button in the GUI.
+    """
         txt = self.new_pressure_var.get()
         if txt.isdigit():
             val = int(txt)
@@ -676,12 +733,23 @@ class MonitoringStationGUI:
 
 
     def _on_send_pressure(self):
-        """ This function sends the validated pressure command to the server.
-        It reads the selected room and the pressure entry, validates that the
-        pressure is an integer between 4 and 25, posts it to the server, and
-        upon success updates the displayed pressure, clears the entry, and
-        shows a confirmation dialog. Errors produce an error dialog.
-        """
+        """Submit a new CPAP pressure setting to the server.
+
+    This method:
+      - Retrieves the new pressure value from the entry field.
+      - Validates the input to ensure it is an integer between 4 and 25.
+      - Sends the new pressure to the server for the currently selected room.
+      - If successful, updates the pressure display and shows a confirmation popup.
+
+    If validation fails or the server request is unsuccessful, the method
+    displays an error message and takes no further action.
+
+    Side Effects:
+        - Sends a POST request to the server to update CPAP pressure.
+        - Displays error or success dialogs.
+        - Updates the displayed pressure value in the GUI.
+        - Clears the pressure input field.
+    """
         room = self.current_room
         if room is None:
             return
