@@ -4,8 +4,81 @@ import requests
 from io import BytesIO
 from PIL import Image
 from unittest.mock import patch, Mock
-import tempfile
 import monitoring_gui as mg
+
+
+from monitoring_gui import APIError
+def test_api_error_message():
+    """Test that APIError correctly stores and returns the custom error message."""
+    message = "Could not reach server"
+    err = APIError(message)
+    assert str(err) == message
+
+
+from monitoring_gui import fetch_rooms, fetch_pressure, fetch_latest_data
+@pytest.fixture
+def mock_requests(monkeypatch):
+    class MockResponse:
+        def __init__(self, json_data, status_code=200):
+            self._json_data = json_data
+            self.status_code = status_code
+
+        def json(self):
+            return self._json_data
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise requests.RequestException("Server error")
+
+    def _mock_get(url, *args, **kwargs):
+        if url.endswith("/api/rooms"):
+            return MockResponse([101, 102, 103])
+        elif "/pressure" in url:
+            return MockResponse({"pressure": 18})
+        elif "/patient/latest" in url:
+            return MockResponse({
+                "mrn": 123456,
+                "name": "Test Patient",
+                "pressure": 12,
+                "breathing_rate": 15.2,
+                "apnea_count": 3,
+                "timestamp": "2024-04-23T15:42:00"
+            })
+        else:
+            raise requests.RequestException("Unknown endpoint")
+
+    monkeypatch.setattr(requests, "get", _mock_get)
+    return _mock_get
+
+
+def test_fetch_rooms_success(mock_requests):
+    result = fetch_rooms()
+    assert result == [101, 102, 103]
+
+
+def test_fetch_rooms_error(monkeypatch):
+    def mock_fail(*args, **kwargs):
+        raise requests.RequestException("fail")
+
+    monkeypatch.setattr(requests, "get", mock_fail)
+
+    with pytest.raises(APIError, match="Could not fetch rooms"):
+        fetch_rooms()
+
+
+def test_fetch_pressure_success(mock_requests):
+    result = fetch_pressure(101)
+    assert result == 18
+
+
+def test_fetch_latest_data_success(mock_requests):
+    result = fetch_latest_data(101)
+    assert result["mrn"] == 123456
+    assert result["name"] == "Test Patient"
+    assert result["pressure"] == 12
+    assert result["breathing_rate"] == 15.2
+    assert result["apnea_count"] == 3
+    assert "timestamp" in result
 
 
 class FillerResponse:

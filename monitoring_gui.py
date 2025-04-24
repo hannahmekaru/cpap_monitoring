@@ -266,6 +266,7 @@ def main_window():
     root.mainloop()
 
 
+# This is associated with the Monitoring GUI, so don't need Unit testing
 class MonitoringStationGUI:
     """Tkinter-based GUI for monitoring CPAP data from sleep lab patients.
 

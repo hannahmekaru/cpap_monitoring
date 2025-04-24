@@ -170,7 +170,8 @@ def server_status():
     """
     return "Final project server is running!"
   
-  
+
+# DIVIDER - associated with monitoring station
 @app.route("/api/rooms/<int:room>/pressure", methods=["POST", "GET"])
 def room_pressure(room: int):
     """Handle getting and setting the CPAP pressure for a specific room.
@@ -224,8 +225,6 @@ def room_pressure(room: int):
 
         return jsonify({"pressure": doc.get("cpap_pressure")}), 200
 
-
-# DIVIDER - associated with monitoring station
 
 @app.route("/api/rooms", methods=["GET"])
 def list_rooms():
