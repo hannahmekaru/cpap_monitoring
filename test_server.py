@@ -190,15 +190,130 @@ def test_room_pressure_post_room_not_found(client):
     assert "Room not found" in res.get_json()["error"]
 
 
+@pytest.fixture
+def client(monkeypatch):
+    app.config['TESTING'] = True
+    test_client = app.test_client()
+
+    class DummyCollection:
+        def __init__(self):
+            self.docs = {}
+
+        def distinct(self, key):
+            return sorted(set(doc[key] for doc in self.docs.values() if key in doc))
+
+        def find_one(self, query, projection=None, sort=None):
+            matches = [doc for doc in self.docs.values()
+                       if all(doc.get(k) == v for k, v in query.items())]
+            if not matches:
+                return None
+            latest = sorted(matches, key=lambda x: x.get("time_patient_upload", datetime.min), reverse=True)[0]
+            if projection:
+                return {k: latest.get(k) for k in projection}
+            return latest
+
+        def insert_one(self, doc):
+            key = (doc['mrn'], doc['room_number'])
+            self.docs[key] = dict(doc)
+
+    dummy = DummyCollection()
+    monkeypatch.setattr(server, 'collection', dummy)
+    return test_client, dummy
+
+
+def test_list_rooms(client):
+    test_client, db = client
+    db.insert_one({"mrn": 1, "room_number": 100})
+    db.insert_one({"mrn": 2, "room_number": 101})
+    db.insert_one({"mrn": 3, "room_number": 100})
+    res = test_client.get("/api/rooms")
+    assert res.status_code == 200
+    assert res.get_json() == [100, 101]
+
+
+def test_get_latest_patient_success(client):
+    test_client, db = client
+    now = datetime.now()
+    db.insert_one({
+        "mrn": 7,
+        "name": "Test Patient",
+        "room_number": 777,
+        "cpap_pressure": 8,
+        "time_patient_upload": now,
+        "cpap_data": [{"breathing_rate": 11.0, "apnea_events": 3, "timestamp_received": now}]
+    })
+    res = test_client.get("/api/rooms/777/patient/latest")
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data["mrn"] == 7
+    assert data["name"] == "Test Patient"
+    assert data["pressure"] == 8
+    assert data["breathing_rate"] == 11.0
+    assert data["apnea_count"] == 3
+    assert data["timestamp"] == now.isoformat()
+
+
+def test_get_latest_patient_not_found(client):
+    test_client, _ = client
+    res = test_client.get("/api/rooms/999/patient/latest")
+    assert res.status_code == 404
+    assert "error" in res.get_json()
+
+
+def test_list_history_timestamps(client):
+    test_client, db = client
+    ts1 = datetime.now() - timedelta(hours=1)
+    ts2 = datetime.now()
+    db.insert_one({
+        "mrn": 9,
+        "room_number": 900,
+        "time_patient_upload": ts2,
+        "cpap_data": [
+            {"breathing_rate": 10.0, "apnea_events": 1, "timestamp_received": ts1},
+            {"breathing_rate": 12.0, "apnea_events": 2, "timestamp_received": ts2}
+        ]
+    })
+    res = test_client.get("/api/rooms/900/patient/data")
+    assert res.status_code == 200
+    data = res.get_json()
+    assert len(data) == 2
+    assert ts1.isoformat() in data
+    assert ts2.isoformat() in data
+
+
+def test_list_history_timestamps_empty(client):
+    test_client, _ = client
+    res = test_client.get("/api/rooms/404/patient/data")
+    assert res.status_code == 200
+    assert res.get_json() == []
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 def test_list_rooms_empty_and_nonempty(client):
     test_client, coll = client
 
-    # no rooms, so empty list
     resp = test_client.get('/api/rooms')
     assert resp.status_code == 200
     assert resp.get_json() == []
 
-    # add some rooms (with a duplicate)
     coll.docs['a'] = {'room_number': 101}
     coll.docs['b'] = {'room_number': 102}
     coll.docs['c'] = {'room_number': 101}
