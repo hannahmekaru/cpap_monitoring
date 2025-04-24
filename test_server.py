@@ -132,6 +132,63 @@ def test_server_status(client):
     assert b"Final project server is running!" in response.data
 
 
+def test_room_pressure_get_success(client):
+    test_client, db = client
+    db.insert_one({
+        "mrn": 123,
+        "room_number": 101,
+        "cpap_pressure": 15,
+        "time_patient_upload": datetime.now()
+    })
+
+    res = test_client.get("/api/rooms/101/pressure")
+    assert res.status_code == 200
+    assert res.get_json() == {"pressure": 15}
+
+
+def test_room_pressure_get_none_if_not_found(client):
+    test_client, _ = client
+    res = test_client.get("/api/rooms/999/pressure")
+    assert res.status_code == 200
+    assert res.get_json() == {"pressure": None}
+
+def test_room_pressure_post_success(client):
+    test_client, db = client
+    db.insert_one({
+        "mrn": 456,
+        "room_number": 202,
+        "cpap_pressure": 10,
+        "time_patient_upload": datetime.now()
+    })
+
+    res = test_client.post("/api/rooms/202/pressure", json={"new_pressure": 20})
+    assert res.status_code == 200
+    assert res.get_json() == {"status": "pressure updated"}
+
+    updated = db.find_one({"room_number": 202})
+    assert updated["cpap_pressure"] == 20
+
+def test_room_pressure_post_invalid_type(client):
+    test_client, _ = client
+    res = test_client.post("/api/rooms/101/pressure", json={"new_pressure": "hi"})
+    assert res.status_code == 400
+    assert "must be an integer" in res.get_json()["error"]
+
+
+@pytest.mark.parametrize("bad_val", [3, 26, -1, 999])
+def test_room_pressure_post_out_of_bounds(client, bad_val):
+    test_client, _ = client
+    res = test_client.post("/api/rooms/101/pressure", json={"new_pressure": bad_val})
+    assert res.status_code == 400
+    assert "Pressure must be 4–25" in res.get_json()["error"]
+
+
+def test_room_pressure_post_room_not_found(client):
+    test_client, _ = client
+    res = test_client.post("/api/rooms/404/pressure", json={"new_pressure": 10})
+    assert res.status_code == 404
+    assert "Room not found" in res.get_json()["error"]
+
 
 def test_list_rooms_empty_and_nonempty(client):
     test_client, coll = client
