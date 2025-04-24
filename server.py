@@ -146,21 +146,37 @@ def server_status():
 def room_pressure(room: int):
     identify = {"room_number": room}
     if request.method == "POST":
-        data = request.get_json(silent=True) or {}
+        payload = request.get_json(silent=True) or {}
         try:
-            new_p = int(data.get("new_pressure"))
-        except (TypeError, ValueError):
+            new_p = int(payload["new_pressure"])
+        except (KeyError, TypeError, ValueError):
             return jsonify({"error": "`new_pressure` must be an integer"}), 400
-        if not (4 <= new_p <= 25):
+
+        if not 4 <= new_p <= 25:
             return jsonify({"error": "Pressure must be 4–25 cm H₂O"}), 400
-        result = collection.update_one(identify, {"$set": {"cpap_pressure": new_p}})
-        if result.matched_count == 0:
+
+        doc = collection.find_one(
+            identify,
+            sort=[("time_patient_upload", DESCENDING)]
+        )
+        if not doc:
             return jsonify({"error": "Room not found"}), 404
+
+        collection.update_one(
+            {"_id": doc["_id"]},
+            {"$set": {"cpap_pressure": new_p}}
+        )
         return jsonify({"status": "pressure updated"}), 200
 
-    doc = _get_most_recent_room_doc(room)
-    pressure = doc.get("cpap_pressure") if doc else None
-    return jsonify({"pressure": pressure}), 200
+    else:
+        doc = collection.find_one(
+            identify,
+            sort=[("time_patient_upload", DESCENDING)]
+        )
+        if not doc:
+            return jsonify({"pressure": None}), 200
+
+        return jsonify({"pressure": doc.get("cpap_pressure")}), 200
 
 
 # DIVIDER - associated with monitoring station

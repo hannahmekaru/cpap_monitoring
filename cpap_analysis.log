@@ -146,3 +146,7 @@
 2025-04-24 16:47:20,570 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_02.txt
 2025-04-24 16:48:42,187 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_04.txt
 2025-04-24 16:50:05,419 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_03.txt
+2025-04-24 17:16:21,847 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_03.txt
+2025-04-24 17:17:31,614 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_08.txt
+2025-04-24 17:17:31,616 ERROR: Line 451:                           Error processing line 'NaN,4440,4465,1638,4522,4601,1638'. NaN value encountered. Skipping line.
+2025-04-24 17:17:31,616 ERROR: Line 473:                           Error processing line '6.184,NaN,4586,1638,4661,4728,1638'. NaN value encountered. Skipping line.
