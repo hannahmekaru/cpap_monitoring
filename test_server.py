@@ -3,6 +3,11 @@ from datetime import datetime
 import pytest
 import server
 from unittest.mock import patch, MagicMock
+from server import app
+from datetime import timedelta
+from flask import Response
+import uuid
+
 
 
 @patch("server.MongoClient")
@@ -196,6 +201,16 @@ def client(monkeypatch):
     test_client = app.test_client()
 
     class DummyCollection:
+        def update_one(self, query, update):
+            """Mock update_one using _id and $set updates."""
+            for key, doc in self.docs.items():
+                if doc.get("_id") == query.get("_id"):
+                    if "$set" in update:
+                        doc.update(update["$set"])
+                    break
+
+
+
         def __init__(self):
             self.docs = {}
 
@@ -213,8 +228,12 @@ def client(monkeypatch):
             return latest
 
         def insert_one(self, doc):
-            key = (doc['mrn'], doc['room_number'])
+            """Mock insert_one that assigns a fake _id and stores the doc."""
+            doc["_id"] = len(self.docs) + 1  # Just a simple auto-incrementing ID
+            key = (doc["mrn"], doc["room_number"])
             self.docs[key] = dict(doc)
+
+
 
     dummy = DummyCollection()
     monkeypatch.setattr(server, 'collection', dummy)
@@ -288,22 +307,74 @@ def test_list_history_timestamps_empty(client):
     assert res.get_json() == []
 
 
+def test_get_flow_image_latest_success(client):
+    test_client, db = client
+    now = datetime.now()
+    encoded_img = base64.b64encode(b"fakepngdata").decode()
+    db.insert_one({
+        "mrn": 123,
+        "room_number": 456,
+        "time_patient_upload": now,
+        "cpap_data": [{"timestamp_received": now, "flow_image": encoded_img}]
+    })
+    res = test_client.get(f"/api/rooms/456/patient/data/latest")
+    assert res.status_code == 200
+    assert isinstance(res, Response)
+    assert res.mimetype == "image/png"
+    assert res.data == base64.b64decode(encoded_img)
 
 
+def test_get_flow_image_by_timestamp_success(client):
+    test_client, db = client
+    now = datetime.now()
+    encoded_img = base64.b64encode(b"testimagebytes").decode()
+    db.insert_one({
+        "mrn": 222,
+        "room_number": 999,
+        "time_patient_upload": now,
+        "cpap_data": [{"timestamp_received": now, "flow_image": encoded_img}]
+    })
+    res = test_client.get(f"/api/rooms/999/patient/data/{now.isoformat()}")
+    assert res.status_code == 200
+    assert res.mimetype == "image/png"
+    assert res.data == base64.b64decode(encoded_img)
 
 
+def test_get_flow_image_room_not_found(client):
+    test_client, _ = client
+    res = test_client.get(f"/api/rooms/404/patient/data/latest")
+    assert res.status_code == 404
+    assert res.get_json()["error"] == "No data"
 
 
+def test_get_flow_image_timestamp_not_found(client):
+    test_client, db = client
+    now = datetime.now()
+    encoded_img = base64.b64encode(b"something").decode()
+    db.insert_one({
+        "mrn": 999,
+        "room_number": 111,
+        "time_patient_upload": now,
+        "cpap_data": [{"timestamp_received": now, "flow_image": encoded_img}]
+    })
+    wrong_ts = (now.replace(microsecond=0) - timedelta(days=1)).isoformat()
+    res = test_client.get(f"/api/rooms/111/patient/data/{wrong_ts}")
+    assert res.status_code == 404
+    assert res.get_json()["error"] == "Image not found"
 
 
-
-
-
-
-
-
-
-
+def test_get_flow_image_invalid_base64(client):
+    test_client, db = client
+    now = datetime.now()
+    db.insert_one({
+        "mrn": 888,
+        "room_number": 777,
+        "time_patient_upload": now,
+        "cpap_data": [{"timestamp_received": now, "flow_image": "!!! not base64"}]
+    })
+    res = test_client.get(f"/api/rooms/777/patient/data/latest")
+    assert res.status_code == 500
+    assert res.get_json()["error"] == "Invalid image data"
 
 
 
@@ -493,7 +564,10 @@ def test_upload_insert_minimal_patient(client):
     assert resp.status_code == 200
     assert resp.get_json()["status"] == "inserted"
     assert (1, 101) in store.docs
-    assert store.docs[(1, 101)] == {"mrn": 1, "room_number": 101}
+    doc = store.docs[(1, 101)]
+    assert doc["mrn"] == 1
+    assert doc["room_number"] == 101
+
 
 
 def test_upload_invalid_pressure_on_insert(client):
