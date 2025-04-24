@@ -137,7 +137,7 @@ class MonitoringStationGUI:
         self.font = font.Font(size=14)
 
         self.current_room: Optional[int] = None
-        self._last_timestamp: Optional[str] = None
+        self.last_timestamp: Optional[str] = None
 
         blank = Image.new("RGB", (1, 1), "white")
         self.blank_photo = ImageTk.PhotoImage(resize_for_display(blank))
@@ -312,7 +312,6 @@ class MonitoringStationGUI:
     def _on_room_change(self, event=None) -> None:
         """Called when the user selects a different room:
         clears previous patient data and loads the new room’s info."""
-        # Clear out any old patient info or images
         for var in self.info_vars.values():
             var.set("—")
         self.latest_lbl.config(image=self.blank_photo)
@@ -322,16 +321,13 @@ class MonitoringStationGUI:
         self.history_combo['values'] = []
         self.history_var.set("")
 
-        # Parse the newly-selected room
         try:
             self.current_room = int(self.room_var.get())
         except ValueError:
             self.current_room = None
 
-        # Reset the timestamp so we always fetch on first select
-        self._last_timestamp = None
+        self.last_timestamp = None
 
-        # If a valid room was chosen, immediately refresh its data
         if self.current_room is not None:
             self._refresh()
 
@@ -339,7 +335,6 @@ class MonitoringStationGUI:
 
     def _poll(self) -> None:
         """Called every POLL_INTERVAL_MS to refresh room list and patient data."""
-        # Always refresh the room list to pick up new rooms
         try:
             rooms = fetch_rooms()
             if list(self.room_combo['values']) != rooms:
@@ -347,11 +342,9 @@ class MonitoringStationGUI:
         except APIError:
             pass
 
-        # If a room is currently selected, always refresh its data
         if self.current_room is not None:
             self._refresh()
 
-        # Schedule next poll
         self.master.after(POLL_INTERVAL_MS, self._poll)
 
 
@@ -367,7 +360,6 @@ class MonitoringStationGUI:
             messagebox.showerror("Error", str(e))
             return
 
-        # Overwrite all fields with whatever the server returns
         self.info_vars["MRN:"].set(data.get("mrn", "—"))
         self.info_vars["Name:"].set(data.get("name", "—"))
         self.info_vars["Pressure:"].set(data.get("pressure", "—"))
@@ -376,13 +368,12 @@ class MonitoringStationGUI:
         apnea = data.get("apnea_count") or 0
         self.info_vars["Apnea Count:"].set(str(apnea))
         color = "red" if apnea >= 2 else "black"
-        self.master.nametowidget(f".!frame.!label{5}").config(fg=color)
+        self.master.nametowidget(f".!frame.!label{9}").config(fg=color)
+        self.master.nametowidget(f".!frame.!label{10}").config(fg=color)
 
-        # Always show the latest timestamp if any
         ts = data.get("timestamp", "")
         self.info_vars["Timestamp:"].set(format_timestamp(ts))
 
-        # Fetch and display the latest flow image
         try:
             img = download_flow_image(room, "latest")
             disp = resize_for_display(img)
@@ -393,7 +384,6 @@ class MonitoringStationGUI:
         except APIError:
             pass
 
-        # Refresh the history dropdown
         try:
             stamps = fetch_history_timestamps(room)
         except APIError:

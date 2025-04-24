@@ -122,3 +122,4 @@
 2025-04-23 13:45:10,451 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_08.txt
 2025-04-23 13:45:10,455 ERROR: Line 451:                           Error processing line 'NaN,4440,4465,1638,4522,4601,1638'. NaN value encountered. Skipping line.
 2025-04-23 13:45:10,455 ERROR: Line 473:                           Error processing line '6.184,NaN,4586,1638,4661,4728,1638'. NaN value encountered. Skipping line.
+2025-04-24 01:17:37,364 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_03.txt

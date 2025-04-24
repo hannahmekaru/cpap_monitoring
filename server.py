@@ -163,7 +163,8 @@ def room_pressure(room: int):
     return jsonify({"pressure": pressure}), 200
 
 
-# DIVIDER - Kimi's routes - associated with monitoring station
+# DIVIDER - associated with monitoring station
+
 @app.route("/api/rooms", methods=["GET"])
 def list_rooms():
     """Return a JSON list of all distinct room numbers."""
@@ -202,7 +203,6 @@ def get_latest_patient(room: int):
     }), 200
 
 
-# add to this function 
 # doc = {"mrn": mrn, "room_number": room, "time_patient_upload": time_received}
 @app.route("/api/rooms/<int:room>/patient/data", methods=["GET"])
 def list_history_timestamps(room: int):
