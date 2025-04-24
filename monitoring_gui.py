@@ -373,19 +373,41 @@ class MonitoringStationGUI:
             messagebox.showerror("Error", str(e))
             return
 
-        self.info_vars["MRN:"].set(data.get("mrn", "—"))
-        self.info_vars["Name:"].set(data.get("name", "—"))
-        self.info_vars["Pressure:"].set(data.get("pressure", "—"))
-        self.info_vars["Breathing Rate:"].set(data.get("breathing_rate", "—"))
+        self.info_vars["MRN:"].set(str(data.get("mrn", "—") or "—"))
+        self.info_vars["Name:"].set(data.get("name", "—") or "—")
+
+        pressure = data.get("pressure")
+        self.info_vars["Pressure:"].set(str(pressure) if pressure is not None else "—")
+
+        ts_iso = data.get("timestamp", "")
+        if not ts_iso:
+            self.info_vars["Breathing Rate:"].set("—")
+            self.info_vars["Apnea Count:"].set("—")
+            self.master.nametowidget(f".!frame.!label{9}").config(fg="black")
+            self.master.nametowidget(f".!frame.!label{10}").config(fg="black")
+            self.info_vars["Timestamp:"].set("—")
+
+            self.latest_lbl.config(image=self.blank_photo)
+            self.latest_lbl.image = self.blank_photo
+            self.history_lbl.config(image=self.blank_photo)
+            self.history_lbl.image = self.blank_photo
+
+            self.history_combo['values'] = []
+            self.history_var.set("")
+            return
+
+        self.info_vars["Timestamp:"].set(format_timestamp(ts_iso))
+
+        breathing = data.get("breathing_rate")
+        self.info_vars["Breathing Rate:"].set(
+            str(breathing) if breathing is not None else "—"
+        )
 
         apnea = data.get("apnea_count") or 0
         self.info_vars["Apnea Count:"].set(str(apnea))
         color = "red" if apnea >= 2 else "black"
         self.master.nametowidget(f".!frame.!label{9}").config(fg=color)
         self.master.nametowidget(f".!frame.!label{10}").config(fg=color)
-
-        ts = data.get("timestamp", "")
-        self.info_vars["Timestamp:"].set(format_timestamp(ts))
 
         try:
             img = download_flow_image(room, "latest")
