@@ -18,7 +18,18 @@ class APIError(Exception):
 
 
 def fetch_rooms() -> List[int]:
-    """Fetch all room numbers from the server."""
+    """Fetch all room numbers from the server.
+
+    Sends a GET request to the `/api/rooms` endpoint to retrieve the current
+    set of distinct room numbers that have been registered by any patient upload.
+
+    Returns:
+        List[int]: A list of room numbers (e.g., `[101, 102, 103]`).
+
+    Raises:
+        APIError: If the HTTP request fails (network error, timeout) or
+            if the response status code is not 2xx.
+    """
     try:
         r = requests.get(f"{SERVER_URL}/api/rooms")
         r.raise_for_status()
@@ -28,7 +39,22 @@ def fetch_rooms() -> List[int]:
 
 
 def fetch_pressure(room: int) -> Optional[int]:
-    """Fetch the latest commanded CPAP pressure for a given room."""
+    """Fetch the latest commanded CPAP pressure for a given room.
+
+    Sends a GET request to `/api/rooms/{room}/pressure` to retrieve the most
+    recently issued CPAP pressure setpoint for the specified room number.
+
+    Args:
+        room (int): The room number to query.
+
+    Returns:
+        Optional[int]: The pressure in cm H₂O, or `None` if no pressure has
+            yet been set for that room.
+
+    Raises:
+        APIError: If the HTTP request fails (network error, timeout) or
+            if the response status code is not 2xx.
+    """
     try:
         r = requests.get(f"{SERVER_URL}/api/rooms/{room}/pressure")
         r.raise_for_status()
@@ -38,7 +64,27 @@ def fetch_pressure(room: int) -> Optional[int]:
 
 
 def fetch_latest_data(room: int) -> Dict[str, Any]:
-    """Fetch the latest CPAP data for a given room."""
+    """Fetch the latest CPAP measurement and patient info for a given room.
+
+    Sends a GET request to `/api/rooms/{room}/patient/latest` to obtain the
+    most recent CPAP‐calculated data along with patient metadata.
+
+    Args:
+        room (int): The room number whose latest patient data is requested.
+
+    Returns:
+        Dict[str, Any]: A mapping with keys:
+            - `"mrn"` (int): Patient medical record number.
+            - `"name"` (str): Patient name.
+            - `"pressure"` (int): Current CPAP pressure in cm H₂O.
+            - `"breathing_rate"` (float): Breathing rate (breaths/min).
+            - `"apnea_count"` (int): Number of apnea events.
+            - `"timestamp"` (str): ISO‐formatted timestamp of the measurement.
+
+    Raises:
+        APIError: If the HTTP request fails (network error, timeout) or
+            if the response status code is not 2xx.
+    """
     try:
         r = requests.get(f"{SERVER_URL}/api/rooms/{room}/patient/latest")
         r.raise_for_status()
@@ -48,7 +94,22 @@ def fetch_latest_data(room: int) -> Dict[str, Any]:
 
 
 def fetch_history_timestamps(room: int) -> List[str]:
-    """Fetch all historical CPAP data timestamps for a given room."""
+    """Fetch all historical CPAP data timestamps for a given room.
+
+    Sends a GET request to the server's `/api/rooms/<room>/patient/data`
+    endpoint to retrieve all available timestamps for past CPAP measurements
+    for the most recent patient in the given room.
+
+    Args:
+        room (int): The room number to query for CPAP data timestamps.
+
+    Returns:
+        List[str]: A list of ISO-formatted timestamp strings corresponding to
+        each historical CPAP measurement (e.g., ["2024-04-20T13:45:12.234Z", ...]).
+
+    Raises:
+        APIError: If the HTTP request fails or the server returns an error status code.
+    """
     try:
         r = requests.get(f"{SERVER_URL}/api/rooms/{room}/patient/data")
         r.raise_for_status()
@@ -58,7 +119,23 @@ def fetch_history_timestamps(room: int) -> List[str]:
 
 
 def download_flow_image(room: int, timestamp: str) -> Image.Image:
-    """Download a CPAP flow image ("latest" or a specific timestamp)."""
+    """Download a CPAP flow image for the specified room and timestamp.
+
+    Sends a GET request to `/api/rooms/<room>/patient/data/<timestamp>`
+    to download a flow-vs-time image associated with a specific CPAP
+    measurement timestamp, or the latest if `"latest"` is provided.
+
+    Args:
+        room (int): The room number to fetch the image from.
+        timestamp (str): ISO 8601 timestamp (e.g., "2024-04-21T12:34:56")
+            or the string "latest" to get the most recent image.
+
+    Returns:
+        Image.Image: A PIL Image object representing the flow-vs-time graph.
+
+    Raises:
+        APIError: If the HTTP request fails or the server returns an invalid image.
+    """
     try:
         r = requests.get(
             f"{SERVER_URL}/api/rooms/{room}/patient/data/{timestamp}",
@@ -71,7 +148,22 @@ def download_flow_image(room: int, timestamp: str) -> Image.Image:
 
 
 def send_pressure_command(room: int, pressure: int) -> str:
-    """Send a new CPAP pressure command to the server."""
+    """Send a new CPAP pressure command to the server.
+
+    Issues a POST request to `/api/rooms/<room>/pressure` with a new pressure
+    value. This is typically triggered from the monitoring GUI when the technician
+    sets a new desired CPAP pressure for the patient in the selected room.
+
+    Args:
+        room (int): The room number where the pressure should be updated.
+        pressure (int): The new CPAP pressure value to set (between 4 and 25 cm H₂O).
+
+    Returns:
+        str: The response body returned by the server, usually confirming success.
+
+    Raises:
+        APIError: If the HTTP request fails or the server returns an error status code.
+    """
     try:
         r = requests.post(
             f"{SERVER_URL}/api/rooms/{room}/pressure",
