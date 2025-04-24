@@ -176,7 +176,19 @@ def send_pressure_command(room: int, pressure: int) -> str:
 
 
 def resize_for_display(img: Image.Image, max_size: int = 300) -> Image.Image:
-    """Resize a PIL Image to fit within max_size×max_size using LANCZOS."""
+    """Resize a PIL image to fit within a square of size max_size × max_size.
+
+    Scales the input image proportionally so that neither its width nor height
+    exceeds `max_size` pixels. Uses high-quality Lanczos resampling for resizing.
+
+    Args:
+        img (Image.Image): A PIL image to be resized.
+        max_size (int, optional): The maximum allowed size (in pixels) for the
+            width or height of the resized image. Defaults to 300.
+
+    Returns:
+        Image.Image: A new resized PIL image object.
+    """
     w, h = img.size
     scale = max_size / max(w, h)
     new_size = (int(w * scale), int(h * scale))
@@ -184,6 +196,20 @@ def resize_for_display(img: Image.Image, max_size: int = 300) -> Image.Image:
 
 
 def save_photoimage(label: tk.Label) -> None:
+    """Save the image displayed in a Tkinter Label to a local PNG file.
+
+    Prompts the user with a file dialog to select a save location.
+    If the label contains a `.pil_image` attribute (the original PIL image),
+    that image is saved as a PNG. If the attribute is not present or the save
+    is cancelled, the function silently exits or shows an error.
+
+    Args:
+        label (tk.Label): A Tkinter label widget containing an image with
+            a `pil_image` attribute.
+
+    Raises:
+        messagebox.showerror: If the image cannot be saved due to an I/O error.
+    """
     filename = filedialog.asksaveasfilename(
         defaultextension=".png",
         filetypes=[("PNG Image", "*.png")]
@@ -200,7 +226,19 @@ def save_photoimage(label: tk.Label) -> None:
 
 
 def format_timestamp(iso: str) -> str:
-    """Convert ISO timestamp to 'YYYY-MM-DD HH:MM:SS' or return '—'."""
+    """Convert an ISO 8601 timestamp string to a user-friendly format.
+
+    Takes a timestamp string in ISO 8601 format (e.g., "2024-04-22T14:33:12")
+    and returns it in the format "YYYY-MM-DD HH:MM:SS". If the input is
+    malformed or not a valid datetime string, returns a placeholder string.
+
+    Args:
+        iso (str): The ISO-formatted timestamp string.
+
+    Returns:
+        str: A human-readable timestamp string (e.g., "2024-04-22 14:33:12"),
+        or "—" if conversion fails.
+    """
     try:
         dt = datetime.fromisoformat(iso)
         return dt.strftime("%Y-%m-%d %H:%M:%S")
@@ -209,7 +247,15 @@ def format_timestamp(iso: str) -> str:
 
 
 def main_window():
-    """This function prompts the GUI for the Monitoring Station."""
+    """This function prompts the GUI for the Monitoring Station.
+    
+    Launch the Monitoring Station GUI window.
+
+    Initializes the main Tkinter window with default fonts, sets up the GUI
+    using `MonitoringStationGUI`, and starts the Tkinter event loop. This is
+    the entry point for the monitoring-side graphical user interface that allows
+    technicians to view and control CPAP data in real time.
+    """
     root = tk.Tk()
     root.title("Sleep Lab Monitoring Station")
 
@@ -221,9 +267,40 @@ def main_window():
 
 
 class MonitoringStationGUI:
-    """Tkinter GUI for the Sleep Lab Monitoring Station."""
+    """Tkinter-based GUI for monitoring CPAP data from sleep lab patients.
+
+    This GUI allows users to:
+      - Select a room number associated with a patient
+      - View the latest and historical CPAP data
+      - Upload new CPAP pressure values to the server
+      - Save CPAP flow images locally
+
+    Attributes:
+        master (tk.Tk): The root Tkinter window.
+        font (tkinter.font.Font): Font used throughout the GUI.
+        current_room (Optional[int]): The room currently being monitored.
+        _last_timestamp (Optional[str]): Timestamp of the most recent CPAP data.
+        blank_photo (ImageTk.PhotoImage): Placeholder image for blank displays.
+    """
 
     def __init__(self, master: tk.Tk):
+        """Initialize the MonitoringStationGUI with all GUI components.
+
+    This constructor sets up the main interface for the monitoring station,
+    including room selection, patient information, CPAP data visualization,
+    and pressure control. It also initializes state variables and schedules
+    periodic polling of the server for data updates.
+
+    Args:
+        master (tk.Tk): The root window provided by the caller.
+    
+    Attributes:
+        current_room (Optional[int]): The currently selected room number.
+        _last_timestamp (Optional[str]): Timestamp of the last known update, 
+            used to avoid redundant refreshes.
+        blank_photo (ImageTk.PhotoImage): Placeholder image to display when 
+            no data is available.
+    """
         self.master = master
         master.title("Sleep Lab Monitoring Station")
         self.font = font.Font(size=14)
@@ -253,6 +330,15 @@ class MonitoringStationGUI:
 
 
     def _build_room_selector(self) -> None:
+        """Create and display the dropdown menu for selecting patient room numbers.
+
+    This method adds a label and a read-only combobox to the GUI. The combobox
+    is populated with the list of available room numbers retrieved from the
+    server. When the selection changes, the `_on_room_change` callback is triggered.
+
+    Raises:
+        APIError: If the server request to fetch room numbers fails.
+    """
         tk.Label(self.master, text="Room:", font=self.font)\
             .grid(column=0, row=0, sticky=tk.E, padx=5, pady=5)
         self.room_var = tk.StringVar()
@@ -266,13 +352,22 @@ class MonitoringStationGUI:
             messagebox.showerror("Error", str(e))
             rooms = []
         self.room_combo['values'] = rooms
-
-        # bind directly so _on_room_change runs whenever the selection changes
         self.room_combo.bind("<<ComboboxSelected>>", self._on_room_change)
 
         self.room_combo.grid(column=1, row=0, sticky=tk.W, padx=5, pady=5)
 
     def _build_info_frame(self) -> None:
+        """Construct and lay out the patient information display section.
+
+    This method creates a labeled frame containing labels for various 
+    CPAP-related metrics, such as MRN, Name, Pressure, Breathing Rate, 
+    Apnea Count, and Timestamp. These labels are paired with dynamic 
+    StringVar fields for real-time data updates.
+
+    Side Effects:
+        Adds a new row to the GUI grid layout and populates it with 
+        labels and bound variables.
+    """
         frame = tk.Frame(self.master)
         frame.grid(column=0, row=1, columnspan=3, sticky=tk.W, padx=10)
         labels = ["MRN:", "Name:", "Pressure:", "Breathing Rate:",
@@ -289,6 +384,16 @@ class MonitoringStationGUI:
 
 
     def _build_image_frame(self) -> None:
+        """Create the frame for displaying flow images (latest and historical).
+
+    This method adds two image display areas side by side: one for the latest 
+    CPAP flow image and one for a selected historical flow image. Placeholder 
+    images are used until actual data is loaded from the server.
+
+    Side Effects:
+        Updates the GUI layout with a new frame containing image labels 
+        and section titles.
+    """
         frame = tk.Frame(self.master)
         frame.grid(column=0, row=2, columnspan=3, pady=10)
 
@@ -307,32 +412,17 @@ class MonitoringStationGUI:
 
 
     def _build_history_selector(self) -> None:
-        self.history_var = tk.StringVar()
+        """Create and configure the dropdown menu for historical CPAP data selection.
 
-        hist_frame = tk.Frame(self.master)
-        hist_frame.grid(column=0, row=3, columnspan=3, sticky=tk.W, padx=10, pady=5)
+    This method builds a labeled frame with a read-only combobox that lists 
+    all available timestamps for historical CPAP data associated with the 
+    currently selected room. When a user selects a timestamp, the corresponding 
+    image is displayed in the GUI.
 
-        tk.Label(
-            hist_frame,
-            text="Select Historical Data:",
-            font=self.font
-        ).grid(column=0, row=0, sticky=tk.W)
-
-        self.history_combo = ttk.Combobox(
-            hist_frame,
-            textvariable=self.history_var,
-            state="readonly",
-            font=self.font,
-            width=20
-        )
-        self.history_combo.bind(
-            "<<ComboboxSelected>>",
-            lambda _: self._load_history_image()
-        )
-        self.history_combo.grid(column=0, row=1, sticky=tk.W, pady=(2, 0))
-
-
-    def _build_history_selector(self) -> None:
+    Side Effects:
+        Adds widgets to the main GUI for selecting and loading past CPAP 
+        measurements.
+    """
         self.history_var = tk.StringVar()
         self.history_combo = ttk.Combobox(
             self.master,
@@ -352,6 +442,16 @@ class MonitoringStationGUI:
         )
 
     def _build_save_buttons(self) -> None:
+        """Create buttons that allow saving flow images to local files.
+
+    This method adds two buttons to the interface: one for saving the latest 
+    CPAP flow image and another for saving a selected historical CPAP flow 
+    image. Each button opens a file dialog to allow the user to choose a 
+    destination and filename.
+
+    Side Effects:
+        Adds GUI buttons to enable image export functionality.
+    """
         tk.Button(
             self.master,
             text="Save Latest Flow Image",
@@ -368,6 +468,18 @@ class MonitoringStationGUI:
 
 
     def _build_pressure_command(self) -> None:
+        """Create the input field and controls for uploading a new CPAP pressure value.
+
+    This method provides the user interface elements for entering and submitting
+    a new CPAP pressure value. It includes input validation to restrict values 
+    to integers between 4 and 25 (inclusive), and a "Send" button that posts 
+    the command to the server. The button is enabled only when valid input is 
+    detected.
+
+    Side Effects:
+        Adds input and control widgets to the GUI for CPAP pressure entry.
+        Binds validation logic to dynamically enable/disable the send button.
+    """
         tk.Label(self.master, text="^ Dropdown to select historical data ^ | New Pressure:", font=self.font)\
             .grid(column=0, row=4, sticky=tk.E, padx=5, pady=5)
 
