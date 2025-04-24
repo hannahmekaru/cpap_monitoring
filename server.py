@@ -9,7 +9,22 @@ app = Flask(__name__)
 
 
 def connect_to_db():
-    """Connect to MongoDB and return collection."""
+    """Establish a connection to the MongoDB Atlas database and return handles.
+
+    This function creates a connection to the MongoDB Atlas cluster using
+    a specified connection URI, then accesses the "FinalProject" database
+    and the "CPAP_Patients" collection within it.
+
+    Returns:
+        tuple: A tuple of (client, database, collection) where:
+            - client (MongoClient): The active MongoDB client object.
+            - database (Database): The connected "FinalProject" database object.
+            - collection (Collection): The "CPAP_Patients" collection used to
+              store and retrieve patient CPAP data.
+
+    Side Effects:
+        - Prints connection status messages to the console.
+    """
     print("Connecting to database...")
     url = ("mongodb+srv://hannahmekaru:ddTWTeYS6kPZCIbK@hannah-mekaru.dtesx."
            "mongodb.net/?retryWrites=true&w=majority&appName=Hannah-Mekaru")
@@ -24,6 +39,20 @@ client, db, collection = connect_to_db()
 
 
 def _get_most_recent_room_doc(room: int):
+    """Retrieve the most recent database document for a given room number.
+
+    This function queries the MongoDB collection for documents associated with
+    the specified room number and returns the one with the latest
+    `time_patient_upload` timestamp. This ensures that only the most current
+    patient entry is used for data display and pressure updates.
+
+    Args:
+        room (int): The room number to query (e.g., 101).
+
+    Returns:
+        dict or None: The most recent patient document for the specified room,
+        or None if no such document exists.
+    """
     return collection.find_one(
         {"room_number": room},
         sort=[("time_patient_upload", DESCENDING)]
@@ -144,6 +173,23 @@ def server_status():
   
 @app.route("/api/rooms/<int:room>/pressure", methods=["POST", "GET"])
 def room_pressure(room: int):
+    """Handle getting and setting the CPAP pressure for a specific room.
+
+    GET: Retrieve the most recent CPAP pressure for the room.
+    POST: Update the CPAP pressure for the latest patient in the room.
+
+    Args:
+        room (int): Room number for which the pressure is being requested or updated.
+
+    Returns:
+        Response: JSON object containing either the pressure value (GET),
+        a success message (POST), or an error message with the appropriate HTTP status code.
+
+    Status Codes:
+        200 – Success.
+        400 – Invalid input for pressure (not an integer or out of bounds).
+        404 – Room not found when trying to update pressure.
+    """
     identify = {"room_number": room}
     if request.method == "POST":
         payload = request.get_json(silent=True) or {}
@@ -183,13 +229,35 @@ def room_pressure(room: int):
 
 @app.route("/api/rooms", methods=["GET"])
 def list_rooms():
-    """Return a JSON list of all distinct room numbers."""
+    """Return a list of all distinct room numbers with patient records.
+
+    This route is used to populate the room dropdown menu in the monitoring GUI.
+
+    Returns:
+        Response: JSON array of room numbers, sorted in ascending order.
+    """
     rooms = sorted(collection.distinct("room_number"))
     return jsonify(rooms), 200
 
 
 @app.route("/api/rooms/<int:room>/patient/latest", methods=["GET"])
 def get_latest_patient(room: int):
+    """Retrieve the most recent CPAP data and patient info for a given room.
+
+    This route returns the latest breathing rate, apnea event count, timestamp,
+    and other relevant patient metadata for the most recently uploaded record
+    in the specified room.
+
+    Args:
+        room (int): Room number for which to fetch the latest patient data.
+
+    Returns:
+        Response: JSON object containing the latest patient info, or an error message.
+
+    Status Codes:
+        200 – Success with patient data.
+        404 – Room not found.
+    """
     doc = _get_most_recent_room_doc(room)
     if not doc:
         return jsonify({"error": "Room not found"}), 404
@@ -219,9 +287,19 @@ def get_latest_patient(room: int):
     }), 200
 
 
-# doc = {"mrn": mrn, "room_number": room, "time_patient_upload": time_received}
 @app.route("/api/rooms/<int:room>/patient/data", methods=["GET"])
 def list_history_timestamps(room: int):
+    """Return a list of timestamps for all CPAP data uploaded by the latest patient in a room.
+
+    Args:
+        room (int): Room number for which to fetch historical timestamps.
+
+    Returns:
+        Response: JSON array of ISO-formatted timestamp strings.
+
+    Status Codes:
+        200 – Always returned, empty array if no patient exists in room.
+    """
     doc = _get_most_recent_room_doc(room)
     if not doc:
         return jsonify([]), 200
@@ -240,9 +318,20 @@ def list_history_timestamps(room: int):
 
 @app.route("/api/rooms/<int:room>/patient/data/<timestamp>", methods=["GET"])
 def get_flow_image(room: int, timestamp: str):
-    """
-    Return the PNG flow image for a given room and timestamp.
-    If timestamp == "latest", returns the most recent entry.
+    """Return the flow-vs-time image for a specific timestamp (or latest) in a given room.
+
+    Args:
+        room (int): Room number to look up.
+        timestamp (str): ISO timestamp string or "latest" for the most recent data.
+
+    Returns:
+        Response: PNG image of the flow-vs-time data for the requested record,
+        or an error message with appropriate HTTP status code.
+
+    Status Codes:
+        200 – Image successfully returned.
+        404 – No data or image not found.
+        500 – Invalid image data (e.g., base64 decode failed).
     """
     doc = _get_most_recent_room_doc(room)
     if not doc or not doc.get("cpap_data"):
