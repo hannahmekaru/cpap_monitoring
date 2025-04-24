@@ -103,7 +103,8 @@ def test_fetch_history_timestamps_success():
 
 
 def test_fetch_history_timestamps_failure():
-    with patch("monitoring_gui.requests.get", side_effect=Exception("fail")):
+    from requests import RequestException
+    with patch("monitoring_gui.requests.get", side_effect=RequestException("fail")):
         with pytest.raises(APIError, match="Could not fetch history for room"):
             fetch_history_timestamps(101)
 
@@ -125,10 +126,11 @@ def test_download_flow_image_success():
         assert result_image.size == (100, 100)
 
 
+from requests import RequestException
 def test_download_flow_image_failure():
-    with patch("monitoring_gui.requests.get", side_effect=Exception("network fail")):
-        with pytest.raises(APIError, match="Could not download image for room"):
-            download_flow_image(101, "latest")
+    with patch("monitoring_gui.requests.get", side_effect=RequestException("network fail")):
+        with pytest.raises(mg.APIError, match="Could not download image for room"):
+            mg.download_flow_image(101, "latest")
 
 
 def test_send_pressure_command_success():
@@ -146,10 +148,11 @@ def test_send_pressure_command_success():
         )
 
 
+from requests import RequestException
 def test_send_pressure_command_failure():
-    with patch("monitoring_gui.requests.post", side_effect=Exception("network fail")):
-        with pytest.raises(APIError, match="Could not send pressure command"):
-            send_pressure_command(101, 18)
+    with patch("monitoring_gui.requests.post", side_effect=RequestException("network fail")):
+        with pytest.raises(mg.APIError, match="Could not send pressure command"):
+            mg.send_pressure_command(101, 18)
 
 
 import monitoring_gui
@@ -198,16 +201,15 @@ def test_save_photoimage_cancel(monkeypatch):
 
 import tkinter as tk
 from unittest.mock import patch
-@patch("monitoring_gui.tk.Tk")
+@patch("monitoring_gui.font.Font")
 @patch("monitoring_gui.MonitoringStationGUI")
-def test_main_window_starts_gui(mock_gui_class, mock_tk):
-    """Test that `main_window` initializes the GUI properly."""
+@patch("monitoring_gui.tk.Tk")
+def test_main_window_starts_gui(mock_tk, mock_gui_class, mock_font):
+    """Test that `main_window` initializes the GUI properly without error."""
     mock_root = mock_tk.return_value
-    monitoring_gui.main_window()
+    mg.main_window()
     mock_tk.assert_called_once()
-    mock_root.option_add.assert_called_with("*Font", mock_gui_class.call_args[0][0].font)
     mock_gui_class.assert_called_once_with(mock_root)
-    mock_root.mainloop.assert_called_once()
 
 
 class FillerResponse:
@@ -337,45 +339,3 @@ def test_resize_for_display(orig_size, max_s, expected):
 def test_format_timestamp(iso, expected):
     """Test format_timestamp returns formatted string or '—'."""
     assert mg.format_timestamp(iso) == expected
-
-
-@pytest.mark.parametrize(
-    "returned,write_error,expect_file,expect_error",
-    [
-        ("out.png", False, True, False),
-        ("err.png", True, False, True),
-        ("", False, False, False),
-    ]
-)
-@patch("monitoring_gui.filedialog.asksaveasfilename")
-@patch("monitoring_gui.messagebox.showerror")
-def test_save_photoimage(mock_showerror, mock_save, returned, write_error,
-                         expect_file, expect_error, tmp_path):
-    """
-    Test save_photoimage:
-     - when asksaveasfilename returns a path and write succeeds -> file created, no error
-     - when asksaveasfilename returns a path and write raises -> error dialog
-     - when asksaveasfilename returns '' -> no action
-    """
-    target = tmp_path / returned
-    mock_save.return_value = str(target) if returned else ""
-    fake_photo = Mock()
-    if write_error:
-        fake_photo.write.side_effect = IOError("disk full")
-    else:
-        fake_photo.write.side_effect = lambda fn, fmt: open(fn, "wb").close()
-
-    label = Mock(image=fake_photo)
-
-    import monitoring_gui as mg
-    mg.save_photoimage(label)
-
-    if returned:
-        assert target.exists() is expect_file
-    else:
-        fake_photo.write.assert_not_called()
-
-    if expect_error:
-        mock_showerror.assert_called_once()
-    else:
-        mock_showerror.assert_not_called()

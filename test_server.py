@@ -2,6 +2,62 @@ import base64
 from datetime import datetime
 import pytest
 import server
+from unittest.mock import patch, MagicMock
+
+
+@patch("server.MongoClient")
+def test_connect_to_db_success(mock_mongo):
+    """Test that connect_to_db establishes connection and returns expected handles."""
+    fake_client = MagicMock()
+    fake_db = MagicMock()
+    fake_collection = MagicMock()
+    
+    fake_client.__getitem__.return_value = fake_db
+    fake_db.__getitem__.return_value = fake_collection
+    mock_mongo.return_value = fake_client
+
+    client, db, collection = server.connect_to_db()
+
+    assert client is fake_client
+    assert db is fake_db
+    assert collection is fake_collection
+
+    mock_mongo.assert_called_once()
+    fake_client.__getitem__.assert_called_with("FinalProject")
+    fake_db.__getitem__.assert_called_with("CPAP_Patients")
+
+
+
+@patch("server.collection")
+def test_get_most_recent_room_doc_found(mock_collection):
+    """Test get_most_recent_room_doc returns the latest document when found."""
+    room_number = 101
+    expected_doc = {"mrn": 123, "room_number": room_number, "time_patient_upload": "2025-04-24T12:00:00"}
+
+    mock_collection.find_one.return_value = expected_doc
+
+    result = server.get_most_recent_room_doc(room_number)
+
+    assert result == expected_doc
+    mock_collection.find_one.assert_called_once_with(
+        {"room_number": room_number},
+        sort=[("time_patient_upload", server.DESCENDING)]
+    )
+
+
+@patch("server.collection")
+def test_get_most_recent_room_doc_not_found(mock_collection):
+    """Test get_most_recent_room_doc returns None if no document exists for the room."""
+    room_number = 999
+    mock_collection.find_one.return_value = None
+
+    result = server.get_most_recent_room_doc(room_number)
+
+    assert result is None
+    mock_collection.find_one.assert_called_once_with(
+        {"room_number": room_number},
+        sort=[("time_patient_upload", server.DESCENDING)]
+    )
 
 
 @pytest.fixture
@@ -66,6 +122,15 @@ def client(monkeypatch):
     testing_data = TestingCollection()
     monkeypatch.setattr(server, 'collection', testing_data, raising=False)
     return test_client, testing_data
+
+
+def test_server_status(client):
+    """Verify that the root endpoint returns the correct server status message."""
+    test_client, _ = client
+    response = test_client.get("/")
+    assert response.status_code == 200
+    assert b"Final project server is running!" in response.data
+
 
 
 def test_list_rooms_empty_and_nonempty(client):
@@ -232,8 +297,8 @@ def test_get_flow_image(docs, room, ts, status, expected, client):
     else:
         assert resp.get_json() == expected
 
-# testing upload_data()
 
+# testing upload_data()
 def test_upload_no_payload(client):
     client_app, _ = client
     resp = client_app.post("/upload")

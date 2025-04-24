@@ -38,7 +38,7 @@ def connect_to_db():
 client, db, collection = connect_to_db()
 
 
-def _get_most_recent_room_doc(room: int):
+def get_most_recent_room_doc(room: int):
     """Retrieve the most recent database document for a given room number.
 
     This function queries the MongoDB collection for documents associated with
@@ -257,7 +257,7 @@ def get_latest_patient(room: int):
         200 – Success with patient data.
         404 – Room not found.
     """
-    doc = _get_most_recent_room_doc(room)
+    doc = get_most_recent_room_doc(room)
     if not doc:
         return jsonify({"error": "Room not found"}), 404
 
@@ -299,7 +299,7 @@ def list_history_timestamps(room: int):
     Status Codes:
         200 – Always returned, empty array if no patient exists in room.
     """
-    doc = _get_most_recent_room_doc(room)
+    doc = get_most_recent_room_doc(room)
     if not doc:
         return jsonify([]), 200
 
@@ -332,7 +332,7 @@ def get_flow_image(room: int, timestamp: str):
         404 – No data or image not found.
         500 – Invalid image data (e.g., base64 decode failed).
     """
-    doc = _get_most_recent_room_doc(room)
+    doc = get_most_recent_room_doc(room)
     if not doc or not doc.get("cpap_data"):
         return jsonify({"error": "No data"}), 404
 
