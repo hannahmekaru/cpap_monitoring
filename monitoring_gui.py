@@ -137,7 +137,7 @@ class MonitoringStationGUI:
         self.font = font.Font(size=14)
 
         self.current_room: Optional[int] = None
-        self.last_timestamp: Optional[str] = None
+        self._last_timestamp: Optional[str] = None
 
         blank = Image.new("RGB", (1, 1), "white")
         self.blank_photo = ImageTk.PhotoImage(resize_for_display(blank))
@@ -326,10 +326,10 @@ class MonitoringStationGUI:
         except ValueError:
             self.current_room = None
 
-        self.last_timestamp = None
+        self._last_timestamp = None
 
         if self.current_room is not None:
-            self._refresh()
+            self._poll_once()
 
 
 
@@ -343,9 +343,22 @@ class MonitoringStationGUI:
             pass
 
         if self.current_room is not None:
-            self._refresh()
+            self._poll_once()
 
         self.master.after(POLL_INTERVAL_MS, self._poll)
+
+
+    def _poll_once(self) -> None:
+        """Fetch just the timestamp, compare to last seen, and only refresh if it’s new."""
+        try:
+            data = fetch_latest_data(self.current_room)
+        except APIError:
+            return
+
+        ts = data.get("timestamp", "")
+        if ts != self._last_timestamp:
+            self._last_timestamp = ts
+            self._refresh()
 
 
     def _refresh(self) -> None:

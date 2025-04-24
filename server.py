@@ -168,7 +168,7 @@ def room_pressure(room: int):
 @app.route("/api/rooms", methods=["GET"])
 def list_rooms():
     """Return a JSON list of all distinct room numbers."""
-    rooms = collection.distinct("room_number")
+    rooms = sorted(collection.distinct("room_number"))
     return jsonify(rooms), 200
 
 
@@ -228,7 +228,7 @@ def get_flow_image(room: int, timestamp: str):
     Return the PNG flow image for a given room and timestamp.
     If timestamp == "latest", returns the most recent entry.
     """
-    doc = collection.find_one({"room_number": room})
+    doc = _get_most_recent_room_doc(room)
     if not doc or not doc.get("cpap_data"):
         return jsonify({"error": "No data"}), 404
 

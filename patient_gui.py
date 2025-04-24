@@ -351,8 +351,6 @@ def main_window():
                       columnspan=2, padx=20, pady=20)
     image_widget.image = tk_image
 
-    time.sleep(30)
-
     def get_psi_from_monitoring():
         """ This function retrieves the pressure from the
         monitoring station and updates the CPAP Pressure value.
@@ -396,7 +394,7 @@ def main_window():
                     print("No new pressure from monitoring station found:",
                           exc)
 
-            time.sleep(30)
+            time.sleep(5)
     threading.Thread(target=get_psi_from_monitoring, daemon=True).start()
 
     root.mainloop()
