@@ -199,14 +199,46 @@ class MonitoringStationGUI:
     def _build_image_frame(self) -> None:
         frame = tk.Frame(self.master)
         frame.grid(column=0, row=2, columnspan=3, pady=10)
-        # Latest image on the left
+
+        tk.Label(frame, text="Latest Data", font=self.font)\
+            .grid(column=0, row=0, padx=5, pady=(0,5))
+        tk.Label(frame, text="Historical Data View", font=self.font)\
+            .grid(column=1, row=0, padx=5, pady=(0,5))
+
         self.latest_lbl = tk.Label(frame, image=self.blank_photo)
         self.latest_lbl.image = self.blank_photo
-        self.latest_lbl.grid(column=0, row=0, padx=5)
-        # Historical image on the right
+        self.latest_lbl.grid(column=0, row=1, padx=5)
+
         self.history_lbl = tk.Label(frame, image=self.blank_photo)
         self.history_lbl.image = self.blank_photo
-        self.history_lbl.grid(column=1, row=0, padx=5)
+        self.history_lbl.grid(column=1, row=1, padx=5)
+
+
+    def _build_history_selector(self) -> None:
+        self.history_var = tk.StringVar()
+
+        hist_frame = tk.Frame(self.master)
+        hist_frame.grid(column=0, row=3, columnspan=3, sticky=tk.W, padx=10, pady=5)
+
+        tk.Label(
+            hist_frame,
+            text="Select Historical Data:",
+            font=self.font
+        ).grid(column=0, row=0, sticky=tk.W)
+
+        self.history_combo = ttk.Combobox(
+            hist_frame,
+            textvariable=self.history_var,
+            state="readonly",
+            font=self.font,
+            width=20
+        )
+        self.history_combo.bind(
+            "<<ComboboxSelected>>",
+            lambda _: self._load_history_image()
+        )
+        self.history_combo.grid(column=0, row=1, sticky=tk.W, pady=(2, 0))
+
 
     def _build_history_selector(self) -> None:
         self.history_var = tk.StringVar()
@@ -244,7 +276,7 @@ class MonitoringStationGUI:
 
 
     def _build_pressure_command(self) -> None:
-        tk.Label(self.master, text="New Pressure:", font=self.font)\
+        tk.Label(self.master, text="^ Dropdown to select historical data ^ | New Pressure:", font=self.font)\
             .grid(column=0, row=4, sticky=tk.E, padx=5, pady=5)
 
         self.new_pressure_var = tk.StringVar()
@@ -280,7 +312,6 @@ class MonitoringStationGUI:
     def _on_room_change(self, event=None) -> None:
         """Called when the user selects a different room:
         clears previous patient data and loads the new room’s info."""
-        # Clear out any old patient info or images
         for var in self.info_vars.values():
             var.set("—")
         self.latest_lbl.config(image=self.blank_photo)
@@ -290,24 +321,20 @@ class MonitoringStationGUI:
         self.history_combo['values'] = []
         self.history_var.set("")
 
-        # Parse the newly-selected room
         try:
             self.current_room = int(self.room_var.get())
         except ValueError:
             self.current_room = None
 
-        # Reset the timestamp so we always fetch on first select
         self._last_timestamp = None
 
-        # If a valid room was chosen, immediately refresh its data
         if self.current_room is not None:
-            self._refresh()
+            self._poll_once()
 
 
 
     def _poll(self) -> None:
         """Called every POLL_INTERVAL_MS to refresh room list and patient data."""
-        # Always refresh the room list to pick up new rooms
         try:
             rooms = fetch_rooms()
             if list(self.room_combo['values']) != rooms:
@@ -315,12 +342,23 @@ class MonitoringStationGUI:
         except APIError:
             pass
 
-        # If a room is currently selected, always refresh its data
         if self.current_room is not None:
-            self._refresh()
+            self._poll_once()
 
-        # Schedule next poll
         self.master.after(POLL_INTERVAL_MS, self._poll)
+
+
+    def _poll_once(self) -> None:
+        """Fetch just the timestamp, compare to last seen, and only refresh if it’s new."""
+        try:
+            data = fetch_latest_data(self.current_room)
+        except APIError:
+            return
+
+        ts = data.get("timestamp", "")
+        if ts != self._last_timestamp:
+            self._last_timestamp = ts
+            self._refresh()
 
 
     def _refresh(self) -> None:
@@ -335,7 +373,6 @@ class MonitoringStationGUI:
             messagebox.showerror("Error", str(e))
             return
 
-        # Overwrite all fields with whatever the server returns
         self.info_vars["MRN:"].set(data.get("mrn", "—"))
         self.info_vars["Name:"].set(data.get("name", "—"))
         self.info_vars["Pressure:"].set(data.get("pressure", "—"))
@@ -344,13 +381,12 @@ class MonitoringStationGUI:
         apnea = data.get("apnea_count") or 0
         self.info_vars["Apnea Count:"].set(str(apnea))
         color = "red" if apnea >= 2 else "black"
-        self.master.nametowidget(f".!frame.!label{5}").config(fg=color)
+        self.master.nametowidget(f".!frame.!label{9}").config(fg=color)
+        self.master.nametowidget(f".!frame.!label{10}").config(fg=color)
 
-        # Always show the latest timestamp if any
         ts = data.get("timestamp", "")
         self.info_vars["Timestamp:"].set(format_timestamp(ts))
 
-        # Fetch and display the latest flow image
         try:
             img = download_flow_image(room, "latest")
             disp = resize_for_display(img)
@@ -361,7 +397,6 @@ class MonitoringStationGUI:
         except APIError:
             pass
 
-        # Refresh the history dropdown
         try:
             stamps = fetch_history_timestamps(room)
         except APIError:

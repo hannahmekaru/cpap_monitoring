@@ -163,11 +163,12 @@ def room_pressure(room: int):
     return jsonify({"pressure": pressure}), 200
 
 
-# DIVIDER - Kimi's routes - associated with monitoring station
+# DIVIDER - associated with monitoring station
+
 @app.route("/api/rooms", methods=["GET"])
 def list_rooms():
     """Return a JSON list of all distinct room numbers."""
-    rooms = collection.distinct("room_number")
+    rooms = sorted(collection.distinct("room_number"))
     return jsonify(rooms), 200
 
 
@@ -202,7 +203,6 @@ def get_latest_patient(room: int):
     }), 200
 
 
-# add to this function 
 # doc = {"mrn": mrn, "room_number": room, "time_patient_upload": time_received}
 @app.route("/api/rooms/<int:room>/patient/data", methods=["GET"])
 def list_history_timestamps(room: int):
@@ -228,7 +228,7 @@ def get_flow_image(room: int, timestamp: str):
     Return the PNG flow image for a given room and timestamp.
     If timestamp == "latest", returns the most recent entry.
     """
-    doc = collection.find_one({"room_number": room})
+    doc = _get_most_recent_room_doc(room)
     if not doc or not doc.get("cpap_data"):
         return jsonify({"error": "No data"}), 404
 

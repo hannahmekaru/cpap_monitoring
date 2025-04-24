@@ -96,7 +96,60 @@
 2025-04-23 12:03:53,577 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_06.txt
 2025-04-23 12:03:53,639 ERROR: Line 358:                           Error processing line 'bad data,5129,1638,5131,5333,5343,1638'. could not convert string to float: 'bad data'. Skipping line.
 2025-04-23 12:03:53,640 ERROR: Line 364:                           Error processing line '5.114,bad data,1638,5189,5334,5345,1638'. could not convert string to float: 'bad data'. Skipping line.
+<<<<<<< HEAD
 2025-04-24 15:28:15,670 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_02.txt
 2025-04-24 15:32:56,778 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_06.txt
 2025-04-24 15:32:56,852 ERROR: Line 358:                           Error processing line 'bad data,5129,1638,5131,5333,5343,1638'. could not convert string to float: 'bad data'. Skipping line.
 2025-04-24 15:32:56,852 ERROR: Line 364:                           Error processing line '5.114,bad data,1638,5189,5334,5345,1638'. could not convert string to float: 'bad data'. Skipping line.
+=======
+2025-04-23 13:31:04,503 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_08.txt
+2025-04-23 13:31:04,507 ERROR: Line 451:                           Error processing line 'NaN,4440,4465,1638,4522,4601,1638'. NaN value encountered. Skipping line.
+2025-04-23 13:31:04,507 ERROR: Line 473:                           Error processing line '6.184,NaN,4586,1638,4661,4728,1638'. NaN value encountered. Skipping line.
+2025-04-23 13:31:19,104 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_07.txt
+2025-04-23 13:31:19,109 ERROR: Line 4643:                           Error processing line ',4973,4973,1638,5356,5375,1638'. could not convert string to float: ''. Skipping line.
+2025-04-23 13:31:19,109 ERROR: Line 4680:                           Error processing line '48.253,,4116,1638,4568,4607,1638'. could not convert string to float: ''. Skipping line.
+2025-04-23 13:31:27,542 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_04.txt
+2025-04-23 13:31:49,067 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-23 13:35:48,674 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_08.txt
+2025-04-23 13:35:48,679 ERROR: Line 451:                           Error processing line 'NaN,4440,4465,1638,4522,4601,1638'. NaN value encountered. Skipping line.
+2025-04-23 13:35:48,679 ERROR: Line 473:                           Error processing line '6.184,NaN,4586,1638,4661,4728,1638'. NaN value encountered. Skipping line.
+2025-04-23 13:35:56,894 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_07.txt
+2025-04-23 13:35:56,901 ERROR: Line 4643:                           Error processing line ',4973,4973,1638,5356,5375,1638'. could not convert string to float: ''. Skipping line.
+2025-04-23 13:35:56,901 ERROR: Line 4680:                           Error processing line '48.253,,4116,1638,4568,4607,1638'. could not convert string to float: ''. Skipping line.
+2025-04-23 13:39:28,605 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_08.txt
+2025-04-23 13:39:28,609 ERROR: Line 451:                           Error processing line 'NaN,4440,4465,1638,4522,4601,1638'. NaN value encountered. Skipping line.
+2025-04-23 13:39:28,609 ERROR: Line 473:                           Error processing line '6.184,NaN,4586,1638,4661,4728,1638'. NaN value encountered. Skipping line.
+2025-04-23 13:39:35,341 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_07.txt
+2025-04-23 13:39:35,351 ERROR: Line 4643:                           Error processing line ',4973,4973,1638,5356,5375,1638'. could not convert string to float: ''. Skipping line.
+2025-04-23 13:39:35,351 ERROR: Line 4680:                           Error processing line '48.253,,4116,1638,4568,4607,1638'. could not convert string to float: ''. Skipping line.
+2025-04-23 13:39:44,680 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_06.txt
+2025-04-23 13:39:44,683 ERROR: Line 358:                           Error processing line 'bad data,5129,1638,5131,5333,5343,1638'. could not convert string to float: 'bad data'. Skipping line.
+2025-04-23 13:39:44,683 ERROR: Line 364:                           Error processing line '5.114,bad data,1638,5189,5334,5345,1638'. could not convert string to float: 'bad data'. Skipping line.
+2025-04-23 13:45:10,451 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_08.txt
+2025-04-23 13:45:10,455 ERROR: Line 451:                           Error processing line 'NaN,4440,4465,1638,4522,4601,1638'. NaN value encountered. Skipping line.
+2025-04-23 13:45:10,455 ERROR: Line 473:                           Error processing line '6.184,NaN,4586,1638,4661,4728,1638'. NaN value encountered. Skipping line.
+2025-04-24 01:17:37,364 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_03.txt
+2025-04-24 01:28:40,074 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_05.txt
+2025-04-24 01:42:52,983 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-24 02:39:49,804 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_03.txt
+2025-04-24 14:39:33,514 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_03.txt
+2025-04-24 14:39:57,092 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-24 14:52:37,056 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_04.txt
+2025-04-24 15:03:54,426 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_03.txt
+2025-04-24 15:04:06,800 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_04.txt
+2025-04-24 15:04:55,293 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_03.txt
+2025-04-24 15:05:27,287 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-24 15:08:06,598 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_04.txt
+2025-04-24 15:09:41,369 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_03.txt
+2025-04-24 15:19:22,588 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_01.txt
+2025-04-24 15:21:50,174 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_03.txt
+2025-04-24 15:22:14,931 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_07.txt
+2025-04-24 15:22:14,939 ERROR: Line 4643:                           Error processing line ',4973,4973,1638,5356,5375,1638'. could not convert string to float: ''. Skipping line.
+2025-04-24 15:22:14,939 ERROR: Line 4680:                           Error processing line '48.253,,4116,1638,4568,4607,1638'. could not convert string to float: ''. Skipping line.
+2025-04-24 15:25:40,578 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_06.txt
+2025-04-24 15:25:40,580 ERROR: Line 358:                           Error processing line 'bad data,5129,1638,5131,5333,5343,1638'. could not convert string to float: 'bad data'. Skipping line.
+2025-04-24 15:25:40,580 ERROR: Line 364:                           Error processing line '5.114,bad data,1638,5189,5334,5345,1638'. could not convert string to float: 'bad data'. Skipping line.
+2025-04-24 16:47:20,570 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_02.txt
+2025-04-24 16:48:42,187 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_04.txt
+2025-04-24 16:50:05,419 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_03.txt
+>>>>>>> d12bb5abb170b2dccf793b2b87e3a148dd5a3436
