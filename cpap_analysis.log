@@ -96,3 +96,7 @@
 2025-04-23 12:03:53,577 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_06.txt
 2025-04-23 12:03:53,639 ERROR: Line 358:                           Error processing line 'bad data,5129,1638,5131,5333,5343,1638'. could not convert string to float: 'bad data'. Skipping line.
 2025-04-23 12:03:53,640 ERROR: Line 364:                           Error processing line '5.114,bad data,1638,5189,5334,5345,1638'. could not convert string to float: 'bad data'. Skipping line.
+2025-04-24 15:28:15,670 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_02.txt
+2025-04-24 15:32:56,778 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_06.txt
+2025-04-24 15:32:56,852 ERROR: Line 358:                           Error processing line 'bad data,5129,1638,5131,5333,5343,1638'. could not convert string to float: 'bad data'. Skipping line.
+2025-04-24 15:32:56,852 ERROR: Line 364:                           Error processing line '5.114,bad data,1638,5189,5334,5345,1638'. could not convert string to float: 'bad data'. Skipping line.
