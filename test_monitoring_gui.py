@@ -196,6 +196,20 @@ def test_save_photoimage_cancel(monkeypatch):
     assert result is None
 
 
+import tkinter as tk
+from unittest.mock import patch
+@patch("monitoring_gui.tk.Tk")
+@patch("monitoring_gui.MonitoringStationGUI")
+def test_main_window_starts_gui(mock_gui_class, mock_tk):
+    """Test that `main_window` initializes the GUI properly."""
+    mock_root = mock_tk.return_value
+    monitoring_gui.main_window()
+    mock_tk.assert_called_once()
+    mock_root.option_add.assert_called_with("*Font", mock_gui_class.call_args[0][0].font)
+    mock_gui_class.assert_called_once_with(mock_root)
+    mock_root.mainloop.assert_called_once()
+
+
 class FillerResponse:
     """Minimal stand‑in for a requests.Response."""
     def __init__(self, status_code=200, json_data=None, content=b"", text=""):
