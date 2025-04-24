@@ -81,6 +81,77 @@ def test_fetch_latest_data_success(mock_requests):
     assert "timestamp" in result
 
 
+from monitoring_gui import (
+    fetch_history_timestamps,
+    download_flow_image,
+    send_pressure_command,
+    SERVER_URL
+)
+
+
+def test_fetch_history_timestamps_success():
+    expected_data = ["2024-04-20T13:45:12.234Z", "2024-04-20T14:00:00.000Z"]
+    with patch("monitoring_gui.requests.get") as mock_get:
+        mock_resp = Mock()
+        mock_resp.json.return_value = expected_data
+        mock_resp.raise_for_status.return_value = None
+        mock_get.return_value = mock_resp
+
+        result = fetch_history_timestamps(101)
+        assert result == expected_data
+        mock_get.assert_called_with(f"{SERVER_URL}/api/rooms/101/patient/data")
+
+
+def test_fetch_history_timestamps_failure():
+    with patch("monitoring_gui.requests.get", side_effect=Exception("fail")):
+        with pytest.raises(APIError, match="Could not fetch history for room"):
+            fetch_history_timestamps(101)
+
+
+def test_download_flow_image_success():
+    sample_image = Image.new("RGB", (100, 100), color="red")
+    buffer = BytesIO()
+    sample_image.save(buffer, format="PNG")
+    buffer.seek(0)
+
+    with patch("monitoring_gui.requests.get") as mock_get:
+        mock_resp = Mock()
+        mock_resp.content = buffer.getvalue()
+        mock_resp.raise_for_status.return_value = None
+        mock_get.return_value = mock_resp
+
+        result_image = download_flow_image(101, "latest")
+        assert isinstance(result_image, Image.Image)
+        assert result_image.size == (100, 100)
+
+
+def test_download_flow_image_failure():
+    with patch("monitoring_gui.requests.get", side_effect=Exception("network fail")):
+        with pytest.raises(APIError, match="Could not download image for room"):
+            download_flow_image(101, "latest")
+
+
+def test_send_pressure_command_success():
+    with patch("monitoring_gui.requests.post") as mock_post:
+        mock_resp = Mock()
+        mock_resp.text = "pressure updated"
+        mock_resp.raise_for_status.return_value = None
+        mock_post.return_value = mock_resp
+
+        response = send_pressure_command(101, 18)
+        assert response == "pressure updated"
+        mock_post.assert_called_with(
+            f"{SERVER_URL}/api/rooms/101/pressure",
+            json={"new_pressure": 18}
+        )
+
+
+def test_send_pressure_command_failure():
+    with patch("monitoring_gui.requests.post", side_effect=Exception("network fail")):
+        with pytest.raises(APIError, match="Could not send pressure command"):
+            send_pressure_command(101, 18)
+
+
 class FillerResponse:
     """Minimal stand‑in for a requests.Response."""
     def __init__(self, status_code=200, json_data=None, content=b"", text=""):
