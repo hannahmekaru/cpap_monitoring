@@ -35,7 +35,7 @@ directly make requests without the GUI.
 
 ## Server URL
 The host name and port to the remote virtual machine where the server is located is:
-vcm-45705.vm.duke.edu
+vcm-45704.vm.duke.edu
 
 ## License Information
 MIT License

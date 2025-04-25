@@ -20,7 +20,6 @@ def test_post_to_server_failure(mock_post):
 
 def test_open_image_file():
     filename = "test_image.jpg"
-    # Image size kept changing so couldn't just compare to set tuple size
     new_size = patient_gui.open_image_file(filename).size
     expected_size = (374, 400)
     assert new_size == expected_size
