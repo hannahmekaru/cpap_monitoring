@@ -18,7 +18,8 @@ def connect_to_db():
     Returns:
         tuple: A tuple of (client, database, collection) where:
             - client (MongoClient): The active MongoDB client object.
-            - database (Database): The connected "FinalProject" database object.
+            - database (Database): The connected
+            "FinalProject" database object.
             - collection (Collection): The "CPAP_Patients" collection used to
               store and retrieve patient CPAP data.
 
@@ -101,7 +102,8 @@ def upload_data():
         new_cpap["timestamp_received"] = datetime.now()
 
     if patient is None:
-        doc = {"mrn": mrn, "room_number": room, "time_patient_upload": time_received}
+        doc = {"mrn": mrn, "room_number":
+               room, "time_patient_upload": time_received}
         if new_name:
             doc["name"] = new_name
         if new_pressure is not None:
@@ -161,15 +163,16 @@ def upload_data():
 def server_status():
     """ This function tells a user if the server is running.
 
-    When a user starts up the program, this function will indicate
+    When a user starts up the program,
+    this function will indicate
     whether the server is actually running.
-    
-    
+
+
     :returns str: Tells the user if the final project server is running
 
     """
     return "Final project server is running!"
-  
+
 
 # DIVIDER - associated with monitoring station
 @app.route("/api/rooms/<int:room>/pressure", methods=["POST", "GET"])
@@ -180,11 +183,14 @@ def room_pressure(room: int):
     POST: Update the CPAP pressure for the latest patient in the room.
 
     Args:
-        room (int): Room number for which the pressure is being requested or updated.
+        room (int): Room number for which
+        the pressure is being requested or updated.
 
     Returns:
-        Response: JSON object containing either the pressure value (GET),
-        a success message (POST), or an error message with the appropriate HTTP status code.
+        Response: JSON object containing
+        either the pressure value (GET),
+        a success message (POST), or an error
+        message with the appropriate HTTP status code.
 
     Status Codes:
         200 – Success.
@@ -228,9 +234,11 @@ def room_pressure(room: int):
 
 @app.route("/api/rooms", methods=["GET"])
 def list_rooms():
-    """Return a list of all distinct room numbers with patient records.
+    """Return a list of all distinct
+    room numbers with patient records.
 
-    This route is used to populate the room dropdown menu in the monitoring GUI.
+    This route is used to populate the room
+    dropdown menu in the monitoring GUI.
 
     Returns:
         Response: JSON array of room numbers, sorted in ascending order.
@@ -241,17 +249,22 @@ def list_rooms():
 
 @app.route("/api/rooms/<int:room>/patient/latest", methods=["GET"])
 def get_latest_patient(room: int):
-    """Retrieve the most recent CPAP data and patient info for a given room.
+    """Retrieve the most recent CPAP data
+    and patient info for a given room.
 
-    This route returns the latest breathing rate, apnea event count, timestamp,
-    and other relevant patient metadata for the most recently uploaded record
+    This route returns the latest breathing
+    rate, apnea event count, timestamp,
+    and other relevant patient metadata for
+    the most recently uploaded record
     in the specified room.
 
     Args:
-        room (int): Room number for which to fetch the latest patient data.
+        room (int): Room number for which to
+        fetch the latest patient data.
 
     Returns:
-        Response: JSON object containing the latest patient info, or an error message.
+        Response: JSON object containing the
+        latest patient info, or an error message.
 
     Status Codes:
         200 – Success with patient data.
@@ -288,16 +301,20 @@ def get_latest_patient(room: int):
 
 @app.route("/api/rooms/<int:room>/patient/data", methods=["GET"])
 def list_history_timestamps(room: int):
-    """Return a list of timestamps for all CPAP data uploaded by the latest patient in a room.
+    """Return a list of timestamps for all CPAP
+    data uploaded by the latest patient in a room.
 
     Args:
-        room (int): Room number for which to fetch historical timestamps.
+        room (int): Room number for which
+        to fetch historical timestamps.
 
     Returns:
-        Response: JSON array of ISO-formatted timestamp strings.
+        Response: JSON array of ISO-formatted
+        timestamp strings.
 
     Status Codes:
-        200 – Always returned, empty array if no patient exists in room.
+        200 – Always returned, empty array
+        if no patient exists in room.
     """
     doc = get_most_recent_room_doc(room)
     if not doc:
@@ -317,15 +334,19 @@ def list_history_timestamps(room: int):
 
 @app.route("/api/rooms/<int:room>/patient/data/<timestamp>", methods=["GET"])
 def get_flow_image(room: int, timestamp: str):
-    """Return the flow-vs-time image for a specific timestamp (or latest) in a given room.
+    """Return the flow-vs-time image for a
+    specific timestamp (or latest) in a given room.
 
     Args:
         room (int): Room number to look up.
-        timestamp (str): ISO timestamp string or "latest" for the most recent data.
+        timestamp (str): ISO timestamp string
+        or "latest" for the most recent data.
 
     Returns:
-        Response: PNG image of the flow-vs-time data for the requested record,
-        or an error message with appropriate HTTP status code.
+        Response: PNG image of the flow-vs-time
+        data for the requested record,
+        or an error message with appropriate
+        HTTP status code.
 
     Status Codes:
         200 – Image successfully returned.

@@ -5,17 +5,29 @@ from io import BytesIO
 from PIL import Image
 from unittest.mock import patch, Mock
 import monitoring_gui as mg
-
-
 from monitoring_gui import APIError
+from monitoring_gui import fetch_rooms, fetch_pressure, fetch_latest_data
+from monitoring_gui import (
+    fetch_history_timestamps,
+    download_flow_image,
+    send_pressure_command,
+    SERVER_URL
+)
+from requests import RequestException
+from requests import RequestException
+import monitoring_gui
+import tkinter as tk
+from unittest.mock import patch
+
+
 def test_api_error_message():
-    """Test that APIError correctly stores and returns the custom error message."""
+    """Test that APIError correctly
+    stores and returns the custom error message."""
     message = "Could not reach server"
     err = APIError(message)
     assert str(err) == message
 
 
-from monitoring_gui import fetch_rooms, fetch_pressure, fetch_latest_data
 @pytest.fixture
 def mock_requests(monkeypatch):
     class MockResponse:
@@ -81,14 +93,6 @@ def test_fetch_latest_data_success(mock_requests):
     assert "timestamp" in result
 
 
-from monitoring_gui import (
-    fetch_history_timestamps,
-    download_flow_image,
-    send_pressure_command,
-    SERVER_URL
-)
-
-
 def test_fetch_history_timestamps_success():
     expected_data = ["2024-04-20T13:45:12.234Z", "2024-04-20T14:00:00.000Z"]
     with patch("monitoring_gui.requests.get") as mock_get:
@@ -104,7 +108,8 @@ def test_fetch_history_timestamps_success():
 
 def test_fetch_history_timestamps_failure():
     from requests import RequestException
-    with patch("monitoring_gui.requests.get", side_effect=RequestException("fail")):
+    with patch("monitoring_gui.requests.get",
+               side_effect=RequestException("fail")):
         with pytest.raises(APIError, match="Could not fetch history for room"):
             fetch_history_timestamps(101)
 
@@ -126,10 +131,11 @@ def test_download_flow_image_success():
         assert result_image.size == (100, 100)
 
 
-from requests import RequestException
 def test_download_flow_image_failure():
-    with patch("monitoring_gui.requests.get", side_effect=RequestException("network fail")):
-        with pytest.raises(mg.APIError, match="Could not download image for room"):
+    with patch("monitoring_gui.requests.get",
+               side_effect=RequestException("network fail")):
+        with pytest.raises(mg.APIError,
+                           match="Could not download image for room"):
             mg.download_flow_image(101, "latest")
 
 
@@ -148,14 +154,14 @@ def test_send_pressure_command_success():
         )
 
 
-from requests import RequestException
 def test_send_pressure_command_failure():
-    with patch("monitoring_gui.requests.post", side_effect=RequestException("network fail")):
-        with pytest.raises(mg.APIError, match="Could not send pressure command"):
+    with patch("monitoring_gui.requests.post",
+               side_effect=RequestException("network fail")):
+        with pytest.raises(mg.APIError,
+                           match="Could not send pressure command"):
             mg.send_pressure_command(101, 18)
 
 
-import monitoring_gui
 @pytest.mark.parametrize("original_size, max_size, expected_size", [
     ((600, 300), 300, (300, 150)),
     ((300, 600), 300, (150, 300)),
@@ -184,7 +190,8 @@ def test_save_photoimage_no_pil(monkeypatch):
     class DummyLabel:
         pil_image = None
 
-    monkeypatch.setattr("tkinter.filedialog.asksaveasfilename", lambda **kwargs: "image.png")
+    monkeypatch.setattr("tkinter.filedialog.asksaveasfilename",
+                        lambda **kwargs: "image.png")
     label = DummyLabel()
     result = monitoring_gui.save_photoimage(label)
     assert result is None
@@ -194,13 +201,12 @@ def test_save_photoimage_cancel(monkeypatch):
     label = type("DummyLabel", (), {})()
     setattr(label, "pil_image", Image.new("RGB", (100, 100)))
 
-    monkeypatch.setattr("tkinter.filedialog.asksaveasfilename", lambda **kwargs: "")
+    monkeypatch.setattr("tkinter.filedialog.asksaveasfilename",
+                        lambda **kwargs: "")
     result = monitoring_gui.save_photoimage(label)
     assert result is None
 
 
-import tkinter as tk
-from unittest.mock import patch
 @patch("monitoring_gui.font.Font")
 @patch("monitoring_gui.MonitoringStationGUI")
 @patch("monitoring_gui.tk.Tk")
@@ -293,7 +299,7 @@ def test_download_flow_image(mock_get, status, should_raise):
     content = b""
     if status == 200:
         buf = BytesIO()
-        Image.new("RGB", (2,2), "green").save(buf, format="PNG")
+        Image.new("RGB", (2, 2), "green").save(buf, format="PNG")
         content = buf.getvalue()
     mock_get.return_value = FillerResponse(status, None, content)
     if should_raise:

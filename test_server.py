@@ -9,10 +9,10 @@ from flask import Response
 import uuid
 
 
-
 @patch("server.MongoClient")
 def test_connect_to_db_success(mock_mongo):
-    """Test that connect_to_db establishes connection and returns expected handles."""
+    """Test that connect_to_db establishes
+    connection and returns expected handles."""
     fake_client = MagicMock()
     fake_db = MagicMock()
     fake_collection = MagicMock()
