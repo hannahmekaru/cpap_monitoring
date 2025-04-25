@@ -8,7 +8,6 @@ from typing import Dict
 
 
 SERVER_URL = "http://vcm-45704.vm.duke.edu:5000"
-
 POLL_INTERVAL_MS = 5_000  # in milliseconds
 
 

@@ -7,7 +7,7 @@ import base64
 import threading
 import time
 
-server = "http://127.0.0.1:5000"  # Need to change to MongoDB?
+server = "http://vcm-45704.vm.duke.edu:5000"
 last_polled_psi = None
 
 
