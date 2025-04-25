@@ -4,8 +4,7 @@ import requests
 from PIL import Image, ImageTk
 from datetime import datetime
 from io import BytesIO
-from typing import List, Dict, Any, Optional
-import os
+from typing import Dict
 
 
 SERVER_URL = "http://127.0.0.1:5000"
@@ -17,7 +16,7 @@ class APIError(Exception):
     status or connection error."""
 
 
-def fetch_rooms() -> List[int]:
+def fetch_rooms():
     """Fetch all room numbers from the server.
 
     Sends a GET request to the `/api/rooms`
@@ -41,7 +40,7 @@ def fetch_rooms() -> List[int]:
         raise APIError(f"Could not fetch rooms: {e}")
 
 
-def fetch_pressure(room: int) -> Optional[int]:
+def fetch_pressure(room: int):
     """Fetch the latest commanded CPAP
     pressure for a given room.
 
@@ -54,7 +53,7 @@ def fetch_pressure(room: int) -> Optional[int]:
         room (int): The room number to query.
 
     Returns:
-        Optional[int]: The pressure in cm
+        [int]: The pressure in cm
         H₂O, or `None` if no pressure has
             yet been set for that room.
 
@@ -71,7 +70,7 @@ def fetch_pressure(room: int) -> Optional[int]:
         raise APIError(f"Could not fetch pressure for room {room}: {e}")
 
 
-def fetch_latest_data(room: int) -> Dict[str, Any]:
+def fetch_latest_data(room: int):
     """Fetch the latest CPAP measurement and
     patient info for a given room.
 
@@ -110,7 +109,7 @@ def fetch_latest_data(room: int) -> Dict[str, Any]:
         raise APIError(f"Could not fetch latest data for room {room}: {e}")
 
 
-def fetch_history_timestamps(room: int) -> List[str]:
+def fetch_history_timestamps(room: int):
     """Fetch all historical CPAP data
     timestamps for a given room.
 
@@ -142,7 +141,7 @@ def fetch_history_timestamps(room: int) -> List[str]:
         raise APIError(f"Could not fetch history for room {room}: {e}")
 
 
-def download_flow_image(room: int, timestamp: str) -> Image.Image:
+def download_flow_image(room: int, timestamp: str):
     """Download a CPAP flow image for
     the specified room and timestamp.
 
@@ -179,7 +178,7 @@ def download_flow_image(room: int, timestamp: str) -> Image.Image:
                         ts {timestamp}: {e}")
 
 
-def send_pressure_command(room: int, pressure: int) -> str:
+def send_pressure_command(room: int, pressure: int):
     """Send a new CPAP pressure command to the server.
 
     Issues a POST request to `/api/rooms/<room>/pressure`
@@ -239,7 +238,7 @@ def resize_for_display(img: Image.Image, max_size: int = 300) -> Image.Image:
     return img.resize(new_size, Image.LANCZOS)
 
 
-def save_photoimage(label: tk.Label) -> None:
+def save_photoimage(label: tk.Label):
     """Save the image displayed in a
     Tkinter Label to a local PNG file.
 
@@ -276,7 +275,7 @@ def save_photoimage(label: tk.Label) -> None:
         messagebox.showerror("Save Error", f"Could not save image: {e}")
 
 
-def format_timestamp(iso: str) -> str:
+def format_timestamp(iso: str):
     """Convert an ISO 8601 timestamp
     string to a user-friendly format.
 
@@ -319,10 +318,8 @@ def main_window():
     """
     root = tk.Tk()
     root.title("Sleep Lab Monitoring Station")
-
     default_font = font.Font(family="Helvetica", size=14)
     root.option_add("*Font", default_font)
-
     MonitoringStationGUI(root)
     root.mainloop()
 
@@ -382,13 +379,10 @@ class MonitoringStationGUI:
         self.master = master
         master.title("Sleep Lab Monitoring Station")
         self.font = font.Font(size=14)
-
-        self.current_room: Optional[int] = None
-        self._last_timestamp: Optional[str] = None
-
+        self.current_room: int = None
+        self._last_timestamp: str = None
         blank = Image.new("RGB", (1, 1), "white")
         self.blank_photo = ImageTk.PhotoImage(resize_for_display(blank))
-
         self._build_room_selector()
         self._build_info_frame()
         self._build_image_frame()
@@ -406,7 +400,7 @@ class MonitoringStationGUI:
 
         self.master.after(1_000, self._poll)
 
-    def _build_room_selector(self) -> None:
+    def _build_room_selector(self):
         """Create and display the dropdown
         menu for selecting patient room numbers.
 
@@ -437,7 +431,7 @@ class MonitoringStationGUI:
 
         self.room_combo.grid(column=1, row=0, sticky=tk.W, padx=5, pady=5)
 
-    def _build_info_frame(self) -> None:
+    def _build_info_frame(self):
         """Construct and lay out the
         patient information display section.
 
@@ -462,13 +456,12 @@ class MonitoringStationGUI:
         for i, text in enumerate(labels):
             tk.Label(frame, text=text, font=self.font)\
                 .grid(column=0, row=i, sticky=tk.E)
-
             var = tk.StringVar(master=self.master, value="—")
             lbl = tk.Label(frame, textvariable=var, font=self.font)
             lbl.grid(column=1, row=i, sticky=tk.W, padx=5)
             self.info_vars[text] = var
 
-    def _build_image_frame(self) -> None:
+    def _build_image_frame(self):
         """Create the frame for displaying
         flow images (latest and historical).
 
@@ -486,12 +479,10 @@ class MonitoringStationGUI:
     """
         frame = tk.Frame(self.master)
         frame.grid(column=0, row=2, columnspan=3, pady=10)
-
         tk.Label(frame, text="Latest Data", font=self.font)\
             .grid(column=0, row=0, padx=5, pady=(0, 5))
         tk.Label(frame, text="Historical Data View", font=self.font)\
             .grid(column=1, row=0, padx=5, pady=(0, 5))
-
         self.latest_lbl = tk.Label(frame, image=self.blank_photo)
         self.latest_lbl.image = self.blank_photo
         self.latest_lbl.grid(column=0, row=1, padx=5)
@@ -500,7 +491,7 @@ class MonitoringStationGUI:
         self.history_lbl.image = self.blank_photo
         self.history_lbl.grid(column=1, row=1, padx=5)
 
-    def _build_history_selector(self) -> None:
+    def _build_history_selector(self):
         """Create and configure the
         dropdown menu for historical CPAP data selection.
 
@@ -535,7 +526,7 @@ class MonitoringStationGUI:
             padx=10, pady=5
         )
 
-    def _build_save_buttons(self) -> None:
+    def _build_save_buttons(self):
         """Create buttons that allow
         saving flow images to local files.
 
@@ -557,7 +548,6 @@ class MonitoringStationGUI:
             font=self.font,
             command=lambda: save_photoimage(self.latest_lbl)
         ).grid(column=2, row=3, sticky=tk.W, padx=2)
-
         tk.Button(
             self.master,
             text="Save Historical Flow Image",
@@ -565,7 +555,7 @@ class MonitoringStationGUI:
             command=lambda: save_photoimage(self.history_lbl)
         ).grid(column=3, row=3, sticky=tk.W, padx=2)
 
-    def _build_pressure_command(self) -> None:
+    def _build_pressure_command(self):
         """Create the input field and
         controls for uploading a new CPAP pressure value.
 
@@ -591,9 +581,7 @@ class MonitoringStationGUI:
             .grid(column=0, row=4, sticky=tk.E, padx=5, pady=5)
 
         self.new_pressure_var = tk.StringVar()
-
         vcmd = (self.master.register(self._validate_pressure), "%P")
-
         entry = tk.Entry(
             self.master,
             textvariable=self.new_pressure_var,
@@ -617,12 +605,11 @@ class MonitoringStationGUI:
             state=tk.DISABLED
         )
         self.send_btn.grid(column=2, row=4, sticky=tk.W, padx=5)
-
         self.new_pressure_var.trace_add("write",
                                         lambda *args:
                                             self._toggle_send_state())
 
-    def _on_room_change(self, event=None) -> None:
+    def _on_room_change(self, event=None):
         """Handle room selection change in the GUI.
 
     When a user selects a new room
@@ -656,11 +643,10 @@ class MonitoringStationGUI:
             self.current_room = None
 
         self._last_timestamp = None
-
         if self.current_room is not None:
             self._poll_once()
 
-    def _poll(self) -> None:
+    def _poll(self):
         """Periodically refresh the list
         of rooms and the selected room’s data.
 
@@ -684,10 +670,9 @@ class MonitoringStationGUI:
 
         if self.current_room is not None:
             self._poll_once()
-
         self.master.after(POLL_INTERVAL_MS, self._poll)
 
-    def _poll_once(self) -> None:
+    def _poll_once(self):
         """Check for new CPAP data for the
         selected room and refresh if needed.
 
@@ -711,7 +696,7 @@ class MonitoringStationGUI:
             self._last_timestamp = ts
             self._refresh()
 
-    def _refresh(self) -> None:
+    def _refresh(self):
         """Fetch and update the GUI with
         the latest CPAP data for the selected room.
 
@@ -746,7 +731,6 @@ class MonitoringStationGUI:
 
         self.info_vars["MRN:"].set(str(data.get("mrn", "—") or "—"))
         self.info_vars["Name:"].set(data.get("name", "—") or "—")
-
         pressure = data.get("pressure")
         self.info_vars["Pressure:"].set(str(pressure)
                                         if pressure is not None else "—")
@@ -769,7 +753,6 @@ class MonitoringStationGUI:
             return
 
         self.info_vars["Timestamp:"].set(format_timestamp(ts_iso))
-
         breathing = data.get("breathing_rate")
         self.info_vars["Breathing Rate:"].set(
             str(breathing) if breathing is not None else "—"
@@ -797,7 +780,7 @@ class MonitoringStationGUI:
             stamps = []
         self.history_combo['values'] = stamps
 
-    def _load_history_image(self) -> None:
+    def _load_history_image(self):
         """Load and display a historical CPAP
         flow image selected from the dropdown.
 
