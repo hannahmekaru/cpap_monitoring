@@ -1,5 +1,21 @@
 import patient_gui
 import pytest
+from unittest.mock import patch
+import patient_gui
+
+
+@patch("patient_gui.requests.post")
+def test_post_to_server_success(mock_post):
+    mock_post.return_value.status_code = 200
+    patient_dict = {"mrn": 1, "room_number": 101}
+    assert patient_gui.post_to_server(patient_dict) is True
+
+
+@patch("patient_gui.requests.post")
+def test_post_to_server_failure(mock_post):
+    mock_post.return_value.status_code = 400
+    patient_dict = {"mrn": 1, "room_number": 101}
+    assert patient_gui.post_to_server(patient_dict) is False
 
 
 def test_open_image_file():
