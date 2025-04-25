@@ -396,7 +396,7 @@ def main_window():
                     print("No new pressure from monitoring station found:",
                           exc)
 
-            time.sleep(5)
+            time.sleep(10)
     threading.Thread(target=get_psi_from_monitoring, daemon=True).start()
 
     root.mainloop()

@@ -153,3 +153,7 @@
 2025-04-24 16:48:42,187 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_04.txt
 2025-04-24 16:50:05,419 INFO: Starting analysis of file /Users/kimi_d/bme547/class_repos/final-project-Du-Mekaru/sample_data/patient_03.txt
 >>>>>>> d12bb5abb170b2dccf793b2b87e3a148dd5a3436
+2025-04-24 17:07:47,093 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_02.txt
+2025-04-24 17:21:17,158 INFO: Starting analysis of file C:/Users/hanna/final-project-Du-Mekaru/sample_data/patient_07.txt
+2025-04-24 17:21:17,189 ERROR: Line 4643:                           Error processing line ',4973,4973,1638,5356,5375,1638'. could not convert string to float: ''. Skipping line.
+2025-04-24 17:21:17,189 ERROR: Line 4680:                           Error processing line '48.253,,4116,1638,4568,4607,1638'. could not convert string to float: ''. Skipping line.
